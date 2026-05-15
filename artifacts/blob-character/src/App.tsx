@@ -390,7 +390,7 @@ export default function App() {
         pullAngle = Math.atan2(pullY - blobY, pullX - blobX);
         const pullDist = dist(pullX, pullY, blobX, blobY);
         // Strong enough to clearly see the bump, capped so body doesn't distort wildly
-        pullStretch = clamp(pullDist * 0.50, 0, BR * 0.75);
+        pullStretch = clamp(pullDist * 0.25, 0, BR * 0.37);
       }
 
       const mainPts = getBlobPoints(blobX, blobY, BR, jelloValue, jelloAngle, time, pullAngle, pullStretch);
