@@ -41,7 +41,7 @@ function getBlobPoints(
   cx: number, cy: number, baseR: number,
   jelloValue: number, jelloAngle: number,
   time: number,
-  pullAngle = 0, pullStretch = 0, // directional pull deform
+  pullAngle = 0, pullStretch = 0,
   N = 64
 ): { x: number; y: number }[] {
   const gravSquash = 0.09;
@@ -57,8 +57,9 @@ function getBlobPoints(
       Math.sin(a * 1 - time * 0.13) * weightShift +
       breathe;
     const jello = jelloValue * Math.cos(2 * (a - jelloAngle));
-    // Directional stretch: bulge toward pull angle, pinch perpendicular
-    const pull = pullStretch * Math.max(0, Math.cos(a - pullAngle));
+    // Sharp Gaussian-like peak in pull direction — squared cosine = localized bump
+    const alignment = Math.cos(a - pullAngle);
+    const pull = pullStretch * Math.max(0, alignment * alignment * alignment);
     const r = baseR + wobble + jello + pull;
     return {
       x: cx + Math.cos(a) * r * (1 + gravSquash * 0.85),
@@ -382,15 +383,24 @@ export default function App() {
       ctx.fillStyle = "#000";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      const mainPts = getBlobPoints(blobX, blobY, BR, jelloValue, jelloAngle, time);
+      // Directional pull deformation on main body
+      let pullAngle = 0;
+      let pullStretch = 0;
+      if (pulling && pullRadius > 2) {
+        pullAngle = Math.atan2(pullY - blobY, pullX - blobX);
+        const pullDist = dist(pullX, pullY, blobX, blobY);
+        // Strong enough to clearly see the bump, capped so body doesn't distort wildly
+        pullStretch = clamp(pullDist * 0.50, 0, BR * 0.75);
+      }
 
-      // Pull piece — drawn BEHIND main blob so it fuses when overlapping,
-      // strand only appears once the sphere separates from the body
+      const mainPts = getBlobPoints(blobX, blobY, BR, jelloValue, jelloAngle, time, pullAngle, pullStretch);
+
+      // Pull sphere — drawn BEHIND main blob
+      // When close: fuses with the body bump; when far: connected by strand
       if (pulling && pullRadius > 3) {
         const pullPts = getPullPoints(pullX, pullY, pullRadius, time);
         const dToBlob = dist(pullX, pullY, blobX, blobY);
-        // Only draw strand when the two shapes are no longer overlapping
-        if (dToBlob > BR * 0.82 + pullRadius * 0.55) {
+        if (dToBlob > BR * 0.80 + pullRadius * 0.5) {
           drawStrand(ctx, blobX, blobY, BR, pullX, pullY, pullRadius);
         }
         drawBubble(ctx, pullPts, pullX, pullY, pullRadius);
