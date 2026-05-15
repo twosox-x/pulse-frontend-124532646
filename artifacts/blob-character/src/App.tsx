@@ -6,93 +6,37 @@ type Emotion = "idle"|"curious"|"happy"|"excited"|"nervous"|"focused"|"sleepy"|"
 type AttentionMode = "lookingAround"|"followingCursor"|"staring"|"ignoring"|"sleepyDrift";
 type ActivityState = "calm"|"alert"|"interacting"|"recovering"|"sleeping";
 
-// Per-eye shape params (all values smoothly interpolated each frame)
-interface EyeShapeDef {
-  openFrac:   number; // 0–1.4: how tall the eye is (1 = full base height)
-  topBow:     number; // -1…1: >0 = top cap arches higher (excited), <0 = flat/squash (focused)
-  botSquint:  number; // 0–1: bottom cap bows UP into the eye (happy squint)
-  outerDroop: number; // 0–1: outer corner of top cap drops (sleepy droop)
-  innerDroop: number; // 0–1: inner corner of top cap drops (worried furrowed brow)
-  wMult:      number; // width scale
-}
+// Each emotion expresses through:
+//   pillH    — total eye height multiplier (huge variation: 0.03 → 1.55)
+//   pillW    — total eye width multiplier (0.85 → 1.25)
+//   tilt     — eye rotation, mirrored per eye (radians)
+//   spacing  — distance between eyes
+//   rightPillH/W — optional override for asymmetric expressions (suspicious)
 
 interface EmotionDef {
-  left:       EyeShapeDef;
-  right:      EyeShapeDef;
-  tilt:       number; // eye rotation (mirrored per eye)
-  spacing:    number; // distance between eyes multiplier
-  blinkMin:   number;
-  blinkMax:   number;
-  breathRate: number;
-  breathDepth:number;
-  wobbleAmp:  number;
-  trembleAmp: number;
-  glowMult:   number;
+  pillH: number;
+  pillW: number;
+  tilt: number;
+  spacing: number;
+  rightPillH?: number;
+  rightPillW?: number;
+  blinkMin: number; blinkMax: number;
+  breathRate: number; breathDepth: number;
+  wobbleAmp: number; trembleAmp: number; glowMult: number;
 }
 
-const sym = (o:Partial<EyeShapeDef>):EyeShapeDef => ({openFrac:1,topBow:0,botSquint:0,outerDroop:0,innerDroop:0,wMult:1,...o});
-
 const E: Record<Emotion, EmotionDef> = {
-  idle: {
-    left:  sym({openFrac:0.88}),
-    right: sym({openFrac:0.88}),
-    tilt:0, spacing:1.00, blinkMin:3.0, blinkMax:5.5,
-    breathRate:0.35, breathDepth:0.018, wobbleAmp:1.00, trembleAmp:0, glowMult:1.00,
-  },
-  curious: {
-    left:  sym({openFrac:1.10, topBow:0.32, innerDroop:0.30}),
-    right: sym({openFrac:1.10, topBow:0.32, innerDroop:0.30}),
-    tilt:0.07, spacing:0.93, blinkMin:4.5, blinkMax:8.5,
-    breathRate:0.44, breathDepth:0.020, wobbleAmp:1.20, trembleAmp:0, glowMult:1.08,
-  },
-  happy: {
-    left:  sym({openFrac:0.70, topBow:-0.15, botSquint:0.72, outerDroop:0.12}),
-    right: sym({openFrac:0.70, topBow:-0.15, botSquint:0.72, outerDroop:0.12}),
-    tilt:-0.06, spacing:1.06, blinkMin:2.8, blinkMax:5.0,
-    breathRate:0.42, breathDepth:0.022, wobbleAmp:1.15, trembleAmp:0, glowMult:1.12,
-  },
-  excited: {
-    left:  sym({openFrac:1.32, topBow:0.72, botSquint:-0.20}),
-    right: sym({openFrac:1.32, topBow:0.72, botSquint:-0.20}),
-    tilt:0.02, spacing:1.08, blinkMin:1.4, blinkMax:2.5,
-    breathRate:0.72, breathDepth:0.030, wobbleAmp:1.65, trembleAmp:0, glowMult:1.30,
-  },
-  nervous: {
-    left:  sym({openFrac:0.75, topBow:-0.10, innerDroop:0.58}),
-    right: sym({openFrac:0.75, topBow:-0.10, innerDroop:0.58}),
-    tilt:0.04, spacing:0.90, blinkMin:0.6, blinkMax:1.8,
-    breathRate:0.80, breathDepth:0.014, wobbleAmp:0.65, trembleAmp:1.0, glowMult:0.88,
-  },
-  focused: {
-    left:  sym({openFrac:0.48, topBow:-0.40, botSquint:0.12, wMult:1.22}),
-    right: sym({openFrac:0.48, topBow:-0.40, botSquint:0.12, wMult:1.22}),
-    tilt:0, spacing:1.00, blinkMin:6.5, blinkMax:11.0,
-    breathRate:0.28, breathDepth:0.012, wobbleAmp:0.50, trembleAmp:0, glowMult:1.18,
-  },
-  sleepy: {
-    left:  sym({openFrac:0.36, topBow:-0.08, outerDroop:0.82}),
-    right: sym({openFrac:0.36, topBow:-0.08, outerDroop:0.82}),
-    tilt:-0.05, spacing:1.00, blinkMin:1.8, blinkMax:3.2,
-    breathRate:0.20, breathDepth:0.026, wobbleAmp:0.40, trembleAmp:0, glowMult:0.65,
-  },
-  sleeping: {
-    left:  sym({openFrac:0.03}),
-    right: sym({openFrac:0.03}),
-    tilt:0, spacing:1.00, blinkMin:999, blinkMax:999,
-    breathRate:0.13, breathDepth:0.032, wobbleAmp:0.18, trembleAmp:0, glowMult:0.30,
-  },
-  shocked: {
-    left:  sym({openFrac:1.42, topBow:0.85, botSquint:-0.30}),
-    right: sym({openFrac:1.42, topBow:0.85, botSquint:-0.30}),
-    tilt:0, spacing:1.12, blinkMin:8.0, blinkMax:15.0,
-    breathRate:0.95, breathDepth:0.038, wobbleAmp:2.20, trembleAmp:0, glowMult:1.45,
-  },
-  suspicious: {
-    left:  sym({openFrac:0.82, topBow:0.05, innerDroop:0.10}),
-    right: sym({openFrac:0.54, topBow:-0.28, outerDroop:0.60, innerDroop:0.22, botSquint:0.18}),
-    tilt:0.09, spacing:0.95, blinkMin:4.0, blinkMax:9.0,
-    breathRate:0.35, breathDepth:0.015, wobbleAmp:0.78, trembleAmp:0, glowMult:0.92,
-  },
+  idle:       { pillH: 1.00, pillW: 1.00, tilt: 0,      spacing: 1.00, blinkMin: 3.0, blinkMax: 5.5, breathRate: 0.35, breathDepth: 0.018, wobbleAmp: 1.00, trembleAmp: 0,   glowMult: 1.00 },
+  curious:    { pillH: 1.22, pillW: 1.05, tilt: 0.11,   spacing: 0.91, blinkMin: 4.5, blinkMax: 8.5, breathRate: 0.44, breathDepth: 0.020, wobbleAmp: 1.20, trembleAmp: 0,   glowMult: 1.08 },
+  happy:      { pillH: 0.48, pillW: 1.18, tilt: -0.11,  spacing: 1.07, blinkMin: 2.8, blinkMax: 5.0, breathRate: 0.42, breathDepth: 0.022, wobbleAmp: 1.15, trembleAmp: 0,   glowMult: 1.18 },
+  excited:    { pillH: 1.50, pillW: 1.20, tilt: 0.05,   spacing: 1.10, blinkMin: 1.4, blinkMax: 2.5, breathRate: 0.72, breathDepth: 0.030, wobbleAmp: 1.65, trembleAmp: 0,   glowMult: 1.32 },
+  nervous:    { pillH: 0.74, pillW: 0.84, tilt: 0.06,   spacing: 0.86, blinkMin: 0.5, blinkMax: 1.5, breathRate: 0.80, breathDepth: 0.014, wobbleAmp: 0.65, trembleAmp: 1.0, glowMult: 0.88 },
+  focused:    { pillH: 0.40, pillW: 1.28, tilt: 0,      spacing: 1.00, blinkMin: 6.5, blinkMax: 11.0,breathRate: 0.28, breathDepth: 0.012, wobbleAmp: 0.50, trembleAmp: 0,   glowMult: 1.22 },
+  sleepy:     { pillH: 0.36, pillW: 0.92, tilt: -0.08,  spacing: 1.00, blinkMin: 1.8, blinkMax: 3.2, breathRate: 0.20, breathDepth: 0.026, wobbleAmp: 0.40, trembleAmp: 0,   glowMult: 0.65 },
+  sleeping:   { pillH: 0.025,pillW: 1.00, tilt: 0,      spacing: 1.00, blinkMin: 999, blinkMax: 999, breathRate: 0.13, breathDepth: 0.032, wobbleAmp: 0.18, trembleAmp: 0,   glowMult: 0.30 },
+  shocked:    { pillH: 1.58, pillW: 1.25, tilt: 0,      spacing: 1.15, blinkMin: 8.0, blinkMax: 15.0,breathRate: 0.95, breathDepth: 0.038, wobbleAmp: 2.20, trembleAmp: 0,   glowMult: 1.45 },
+  suspicious: { pillH: 0.96, pillW: 1.00, tilt: 0.11,   spacing: 0.92, blinkMin: 4.0, blinkMax: 9.0, breathRate: 0.35, breathDepth: 0.015, wobbleAmp: 0.78, trembleAmp: 0,   glowMult: 0.92,
+                rightPillH: 0.36, rightPillW: 0.95 },
 };
 
 const NORMAL_EMOTIONS: Emotion[] = ["idle","curious","happy","focused","suspicious","idle","idle"];
@@ -184,116 +128,80 @@ function drawStrand(ctx:CanvasRenderingContext2D,x1:number,y1:number,r1:number,x
   ctx.fillStyle=grd;ctx.shadowColor="rgba(80,200,255,0.4)";ctx.shadowBlur=8;ctx.fill();ctx.restore();
 }
 
-// ─── Expressive eye — deformable capsule with eyelid control ─────────────────
+// ─── Eye — TRUE semicircular pill ────────────────────────────────────────────
 //
-//  sign = -1 (left eye): "outer" = left side of the eye (-x in local space)
-//  sign = +1 (right eye): "outer" = right side of the eye (+x in local space)
-//
-//  Shape knobs:
-//    topBow      > 0 → top cap arches higher (excited/surprised)
-//                < 0 → top cap is flatter / squashed inward (focused/sleepy)
-//    botSquint   > 0 → bottom cap bows UP, shrinking the eye from below (happy squint)
-//                < 0 → bottom cap pushed DOWN (fully open shocked look)
-//    outerDroop  > 0 → outer top corner drops (heavy sleepy lid)
-//    innerDroop  > 0 → inner top corner drops (furrowed brow / worried)
+// A vertical pill: rectangle with two PERFECT semicircles capping top and bottom.
+// When height collapses below the cap diameter, smoothly becomes an ellipse,
+// then a thin glow line. Single seamless transition with no visible snaps.
 
-function drawExpressiveEye(
+function drawPillEye(
   ctx:CanvasRenderingContext2D,
-  ex:number,ey:number,      // eye center position
-  hw:number,                // half-width
-  openH:number,             // current open height (blink collapses this toward 0)
-  topBow:number,
-  botSquint:number,
-  outerDroop:number,
-  innerDroop:number,
+  ex:number, ey:number,
+  pillW:number,         // total width
+  pillH:number,         // total height (after blink applied)
   tilt:number,
-  sign:number,              // -1=left, +1=right
   glowMult:number
 ){
   ctx.save();
-  ctx.translate(ex,ey);
-  ctx.rotate(tilt*sign);
+  ctx.translate(ex, ey);
+  ctx.rotate(tilt);
 
-  // ── Closed / sleeping state ─────────────────────────────────────────────────
-  if(openH<3){
+  const pillR  = pillW / 2;
+  const halfH  = pillH / 2;
+
+  // ── Closed/sleeping line ────────────────────────────────────────────────────
+  if (pillH < 1.5) {
     ctx.beginPath();
-    ctx.moveTo(-hw*1.7,0);ctx.lineTo(hw*1.7,0);
-    ctx.strokeStyle="rgba(255,255,255,0.82)";
-    ctx.lineWidth=openH<0.8?1.3:2.2;
-    ctx.lineCap="round";
-    ctx.shadowColor=`rgba(200,240,255,${0.65*glowMult})`;
-    ctx.shadowBlur=6*glowMult;
+    ctx.moveTo(-pillR * 1.55, 0);
+    ctx.lineTo( pillR * 1.55, 0);
+    ctx.strokeStyle = "rgba(255,255,255,0.86)";
+    ctx.lineWidth   = 1.6;
+    ctx.lineCap     = "round";
+    ctx.shadowColor = `rgba(200,240,255,${0.7 * glowMult})`;
+    ctx.shadowBlur  = 6 * glowMult;
     ctx.stroke();
-    ctx.restore();return;
+    ctx.restore();
+    return;
   }
 
-  // ── Geometry ────────────────────────────────────────────────────────────────
-  // Outer/inner x in local space
-  const ox=sign*hw;   // outer corner x  (left eye: ox=-hw, right: ox=+hw)
-  const ix=-sign*hw;  // inner corner x
+  ctx.shadowColor = `rgba(215, 248, 255, ${0.88 * glowMult})`;
+  ctx.shadowBlur  = 14 * clamp(glowMult, 0.3, 1.9);
+  ctx.fillStyle   = "rgba(255, 255, 255, 0.97)";
 
-  // Straight side height (vertical wall between caps)
-  const sideH=Math.max(0,openH*0.22);
+  // Build path
+  const buildPath = () => {
+    ctx.beginPath();
+    if (halfH <= pillR) {
+      // Squashed pill → ellipse (smooth interpolation as eye closes)
+      ctx.ellipse(0, 0, pillR, halfH, 0, 0, Math.PI * 2);
+    } else {
+      // Full pill: rectangle + two semicircles
+      const innerH = halfH - pillR;
+      ctx.moveTo( pillR, -innerH);
+      ctx.lineTo( pillR,  innerH);
+      ctx.arc(0,  innerH, pillR, 0, Math.PI);          // bottom semicircle
+      ctx.lineTo(-pillR, -innerH);
+      ctx.arc(0, -innerH, pillR, Math.PI, 0);          // top semicircle
+      ctx.closePath();
+    }
+  };
 
-  // Cap protrusion height (how far cap extends beyond sideH)
-  const capProj=Math.max(hw*0.85,openH*0.30);
-
-  // ── Top cap ─────────────────────────────────────────────────────────────────
-  // Base corner y (top of straight side)
-  const baseTopY=-sideH;
-  // Drooping shifts the corner downward (positive y = lower = more closed)
-  const topOuterCornerY=baseTopY+outerDroop*openH*0.52;
-  const topInnerCornerY=baseTopY+innerDroop*openH*0.22;
-  // Apex: center top — positive topBow pushes it higher (more negative y)
-  const topApexY=-(sideH+capProj*(1+topBow*0.55));
-
-  // ── Bottom cap ───────────────────────────────────────────────────────────────
-  // botSquint>0 → apex moves UP (less negative — bows into the eye)
-  // botSquint<0 → apex moves DOWN (more positive — eye opens wider at bottom)
-  const botOuterCornerY=sideH;
-  const botInnerCornerY=sideH;
-  const botApexY=sideH+capProj*(1-botSquint*0.62);
-
-  // ── Draw path ─────────────────────────────────────────────────────────────────
-  ctx.beginPath();
-
-  // Start at outer-top corner
-  ctx.moveTo(ox,topOuterCornerY);
-
-  // TOP CAP: outer corner → apex → inner corner
-  // Control points: pull toward the apex, biased by corner heights
-  const tCP1x=ox*0.30;
-  const tCP1y=topApexY+(topOuterCornerY-topApexY)*0.08;
-  const tCP2x=ix*0.30;
-  const tCP2y=topApexY+(topInnerCornerY-topApexY)*0.08;
-  ctx.bezierCurveTo(tCP1x,tCP1y,tCP2x,tCP2y,ix,topInnerCornerY);
-
-  // Inner side: straight down
-  ctx.lineTo(ix,botInnerCornerY);
-
-  // BOTTOM CAP: inner corner → apex → outer corner
-  const bCP1x=ix*0.30;
-  const bCP2x=ox*0.30;
-  ctx.bezierCurveTo(bCP1x,botApexY,bCP2x,botApexY,ox,botOuterCornerY);
-
-  // Outer side: back to start (closePath)
-  ctx.closePath();
-
-  // ── Fill ──────────────────────────────────────────────────────────────────────
-  ctx.shadowColor=`rgba(215,248,255,${0.90*glowMult})`;
-  ctx.shadowBlur=15*clamp(glowMult,0.25,1.9);
-  ctx.fillStyle="rgba(255,255,255,0.97)";
+  buildPath();
   ctx.fill();
 
-  // ── Specular ──────────────────────────────────────────────────────────────────
-  ctx.save();ctx.clip();
-  ctx.shadowBlur=0;ctx.shadowColor="transparent";
-  // Highlight in upper-outer quadrant
-  const hlX=ox*0.18;
-  const hlY=(topApexY*0.30)-sideH*0.25;
+  // Specular highlight (clipped to eye)
+  ctx.save();
+  buildPath();
+  ctx.clip();
+  ctx.shadowBlur  = 0;
+  ctx.shadowColor = "transparent";
+  const hlX = -pillR * 0.18;
+  const hlY = -halfH * 0.55;
+  const hlRY = Math.min(pillR * 0.78, halfH * 0.78);
   ctx.beginPath();
-  ctx.ellipse(hlX,hlY,hw*0.58,hw*0.80,0,0,Math.PI*2);
-  ctx.fillStyle="rgba(255,255,255,0.44)";ctx.fill();
+  ctx.ellipse(hlX, hlY, pillR * 0.55, hlRY, 0, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(255, 255, 255, 0.46)";
+  ctx.fill();
   ctx.restore();
 
   ctx.restore();
@@ -334,6 +242,13 @@ function DebugPanel({info,api,visible,onToggle}:{info:DebugInfo;api:BlobAPI;visi
 }
 
 // ─── Main App ─────────────────────────────────────────────────────────────────
+
+// Blink phase durations (seconds)
+const BLINK_CLOSE = 0.065;
+const BLINK_HOLD  = 0.025;
+const BLINK_OPEN  = 0.105;
+const DOUBLE_GAP  = 0.075;
+
 export default function App(){
   const canvasRef=useRef<HTMLCanvasElement>(null);
   const [debugVisible,setDebugVisible]=useState(true);
@@ -351,15 +266,10 @@ export default function App(){
     const getBR=()=>Math.min(canvas.width,canvas.height)*0.19;
     const blobX=canvas.width/2,blobY=canvas.height/2;
 
-    // ── Smoothed eye shape state (each field lerped toward emotion target) ─────
-    // We track left and right eye separately for asymmetric emotions
+    // ── Smoothed eye state (per-eye for asymmetric emotions) ────────────────────
     const es={
-      lOpenFrac:0.88, rOpenFrac:0.88,
-      lTopBow:0, rTopBow:0,
-      lBotSquint:0, rBotSquint:0,
-      lOuterDroop:0, rOuterDroop:0,
-      lInnerDroop:0, rInnerDroop:0,
-      lWMult:1, rWMult:1,
+      lPillH: 1.0, rPillH: 1.0,
+      lPillW: 1.0, rPillW: 1.0,
     };
 
     // ── Behavior state ─────────────────────────────────────────────────────────
@@ -368,21 +278,21 @@ export default function App(){
       attentionMode:"lookingAround" as AttentionMode,
       activityState:"calm" as ActivityState,
       autoBrain:true,
-      // Body smoothed
+      // Smoothed body
       tilt:0, spacing:1.0, glowMult:1.0,
       breathRate:0.35, breathDepth:0.018,
       wobbleAmp:1.0, trembleAmp:0,
-      // Blink (single shared animation — both eyes blink together)
-      blinkAmt:0,       // 0=open, 1=closed
-      blinkDir:0,       // 0=none, 1=closing, -1=opening
-      blinkTimer:rand(2,4),
-      doublePending:false,
+      // Blink state machine: 0=idle, 1=closing, 2=holding, 3=opening
+      blinkPhase:0,
+      blinkPT:0,           // elapsed time in current phase
+      blinkTimer:rand(2,4), // countdown to next autonomous blink
+      doubleDelay:0,        // >0 = waiting to fire second blink of double
       // Autonomous timers
       emotionTimer:rand(5,10),
       attentionTimer:rand(4,9),
       lastInteract:performance.now(),
       sleepiness:0,
-      // Cursor follow
+      // Cursor lean
       cursorFollow:true,
       leanX:0, leanY:0, targetLeanX:0, targetLeanY:0,
       // Glow flicker
@@ -403,13 +313,21 @@ export default function App(){
     const applyEmotion=(e:Emotion)=>{
       bs.emotion=e;
       const cfg=E[e];
-      if(e!=="sleeping") bs.blinkTimer=rand(cfg.blinkMin*0.8,cfg.blinkMax);
+      if(e!=="sleeping") bs.blinkTimer=rand(cfg.blinkMin*0.8, cfg.blinkMax);
     };
 
     const triggerBlink=()=>{
-      if(bs.blinkDir===0){bs.blinkAmt=0;bs.blinkDir=1;}
+      // Only start a new blink if currently idle
+      if (bs.blinkPhase === 0) {
+        bs.blinkPhase = 1;
+        bs.blinkPT = 0;
+      }
     };
-    const triggerDoubleBlink=()=>{triggerBlink();bs.doublePending=true;};
+    const triggerDoubleBlink=()=>{
+      triggerBlink();
+      // Mark that a second blink should fire after the first completes
+      bs.doubleDelay = -1; // sentinel: pending, not yet started
+    };
 
     const wakeUp=()=>{
       if(bs.emotion==="sleeping"||bs.emotion==="sleepy"){applyEmotion("idle");bs.activityState="alert";bs.sleepiness=0;}
@@ -437,52 +355,64 @@ export default function App(){
       bs.frameCount++;
       if(now-bs.lastFpsTime>700){bs.fps=Math.round(bs.frameCount/((now-bs.lastFpsTime)/1000));bs.frameCount=0;bs.lastFpsTime=now;}
 
-      // ── Lerp eye shape toward emotion targets ──────────────────────────────
-      const el=dt*2.0;
-      const el2=dt*2.8; // slightly faster for droop/bow which need to feel snappy
-      es.lOpenFrac    =lerp(es.lOpenFrac,   cfg.left.openFrac,   el);
-      es.rOpenFrac    =lerp(es.rOpenFrac,   cfg.right.openFrac,  el);
-      es.lTopBow      =lerp(es.lTopBow,     cfg.left.topBow,     el2);
-      es.rTopBow      =lerp(es.rTopBow,     cfg.right.topBow,    el2);
-      es.lBotSquint   =lerp(es.lBotSquint,  cfg.left.botSquint,  el2);
-      es.rBotSquint   =lerp(es.rBotSquint,  cfg.right.botSquint, el2);
-      es.lOuterDroop  =lerp(es.lOuterDroop, cfg.left.outerDroop, el2);
-      es.rOuterDroop  =lerp(es.rOuterDroop, cfg.right.outerDroop,el2);
-      es.lInnerDroop  =lerp(es.lInnerDroop, cfg.left.innerDroop, el2);
-      es.rInnerDroop  =lerp(es.rInnerDroop, cfg.right.innerDroop,el2);
-      es.lWMult       =lerp(es.lWMult,      cfg.left.wMult,      el);
-      es.rWMult       =lerp(es.rWMult,      cfg.right.wMult,     el);
+      // ── Lerp eye dimensions ────────────────────────────────────────────────
+      const el = dt * 2.4;
+      const tgtLH = cfg.pillH;
+      const tgtLW = cfg.pillW;
+      const tgtRH = cfg.rightPillH ?? cfg.pillH;
+      const tgtRW = cfg.rightPillW ?? cfg.pillW;
+      es.lPillH = lerp(es.lPillH, tgtLH, el);
+      es.rPillH = lerp(es.rPillH, tgtRH, el);
+      es.lPillW = lerp(es.lPillW, tgtLW, el);
+      es.rPillW = lerp(es.rPillW, tgtRW, el);
 
       // ── Lerp body values ───────────────────────────────────────────────────
-      bs.tilt      =lerp(bs.tilt,      cfg.tilt,      el);
-      bs.spacing   =lerp(bs.spacing,   cfg.spacing,   el);
-      bs.breathRate=lerp(bs.breathRate,cfg.breathRate,el*0.4);
-      bs.breathDepth=lerp(bs.breathDepth,cfg.breathDepth,el*0.4);
-      bs.wobbleAmp =lerp(bs.wobbleAmp, cfg.wobbleAmp, el);
-      bs.trembleAmp=lerp(bs.trembleAmp,cfg.trembleAmp,el*3);
-      bs.glowMult  =lerp(bs.glowMult,  cfg.glowMult,  el);
-      bs.glowFlicker=1+Math.sin(time*0.65)*0.035+Math.sin(time*1.42)*0.018;
-      const finalGlow=clamp(bs.glowMult*bs.glowFlicker,0.12,2.0);
+      bs.tilt       = lerp(bs.tilt,       cfg.tilt,       el);
+      bs.spacing    = lerp(bs.spacing,    cfg.spacing,    el);
+      bs.breathRate = lerp(bs.breathRate, cfg.breathRate, el*0.4);
+      bs.breathDepth= lerp(bs.breathDepth,cfg.breathDepth,el*0.4);
+      bs.wobbleAmp  = lerp(bs.wobbleAmp,  cfg.wobbleAmp,  el);
+      bs.trembleAmp = lerp(bs.trembleAmp, cfg.trembleAmp, el*3);
+      bs.glowMult   = lerp(bs.glowMult,   cfg.glowMult,   el);
+      bs.glowFlicker= 1 + Math.sin(time*0.65)*0.035 + Math.sin(time*1.42)*0.018;
+      const finalGlow = clamp(bs.glowMult * bs.glowFlicker, 0.12, 2.0);
 
-      // ── Blink animation ────────────────────────────────────────────────────
-      bs.blinkTimer-=dt;
-      if(bs.blinkTimer<=0&&bs.emotion!=="sleeping"){
-        Math.random()<0.22?triggerDoubleBlink():triggerBlink();
-        bs.blinkTimer=rand(cfg.blinkMin,cfg.blinkMax);
+      // ── Blink state machine ─────────────────────────────────────────────────
+      // Schedule next autonomous blink
+      bs.blinkTimer -= dt;
+      if (bs.blinkTimer <= 0 && bs.emotion !== "sleeping" && bs.blinkPhase === 0) {
+        if (Math.random() < 0.22) triggerDoubleBlink();
+        else triggerBlink();
+        bs.blinkTimer = rand(cfg.blinkMin, cfg.blinkMax);
       }
 
-      // Animate: close fast (80ms), open slower (200ms)
-      if(bs.blinkDir===1){
-        bs.blinkAmt=Math.min(1,bs.blinkAmt+dt*14);
-        if(bs.blinkAmt>=1)bs.blinkDir=-1;
-      }else if(bs.blinkDir===-1){
-        bs.blinkAmt=Math.max(0,bs.blinkAmt-dt*5.5);
-        if(bs.blinkAmt<=0){
-          bs.blinkDir=0;
-          if(bs.doublePending){bs.doublePending=false;setTimeout(()=>triggerBlink(),115);}
+      // Drive blink phases
+      let blinkAmt = 0;
+      if (bs.blinkPhase > 0) {
+        bs.blinkPT += dt;
+        if (bs.blinkPhase === 1) {
+          // Closing
+          const t = Math.min(1, bs.blinkPT / BLINK_CLOSE);
+          blinkAmt = easeInOut(t);
+          if (t >= 1) { bs.blinkPhase = 2; bs.blinkPT = 0; }
+        } else if (bs.blinkPhase === 2) {
+          // Held closed
+          blinkAmt = 1;
+          if (bs.blinkPT >= BLINK_HOLD) { bs.blinkPhase = 3; bs.blinkPT = 0; }
+        } else if (bs.blinkPhase === 3) {
+          // Opening
+          const t = Math.min(1, bs.blinkPT / BLINK_OPEN);
+          blinkAmt = 1 - easeInOut(t);
+          if (t >= 1) {
+            bs.blinkPhase = 0; bs.blinkPT = 0; blinkAmt = 0;
+            // Pending double blink? Schedule second blink
+            if (bs.doubleDelay === -1) bs.doubleDelay = DOUBLE_GAP;
+          }
         }
+      } else if (bs.doubleDelay > 0) {
+        bs.doubleDelay -= dt;
+        if (bs.doubleDelay <= 0) { bs.doubleDelay = 0; triggerBlink(); }
       }
-      const blink=easeInOut(clamp(bs.blinkAmt,0,1));
 
       // ── Autonomous brain ───────────────────────────────────────────────────
       if(bs.autoBrain){
@@ -563,20 +493,23 @@ export default function App(){
       }
       drawBubble(ctx,mainPts,vcx,vcy,BR,finalGlow);
 
-      // ── Draw eyes ──────────────────────────────────────────────────────────
-      const baseH=BR*0.680;
-      const eyeOffY=-BR*0.13;
-      const eyeSep=BR*0.295*bs.spacing;
+      // ── Eyes ────────────────────────────────────────────────────────────────
+      // Base dimensions
+      const baseH = BR * 0.680;
+      const baseW = BR * 0.310;
+      const eyeOffY = -BR * 0.13;
+      const eyeSep  = BR * 0.295 * bs.spacing;
 
-      // Apply blink: collapse openFrac toward 0
-      const lOpenH=baseH*es.lOpenFrac*(1-blink);
-      const rOpenH=baseH*es.rOpenFrac*(1-blink);
+      // Apply blink: collapse height toward 0
+      const blinkScale = 1 - blinkAmt;
+      const lH = baseH * es.lPillH * blinkScale;
+      const rH = baseH * es.rPillH * blinkScale;
+      const lW = baseW * es.lPillW;
+      const rW = baseW * es.rPillW;
 
-      const lhw=BR*0.155*es.lWMult;
-      const rhw=BR*0.155*es.rWMult;
-
-      drawExpressiveEye(ctx,vcx-eyeSep,vcy+eyeOffY,lhw,lOpenH,es.lTopBow,es.lBotSquint,es.lOuterDroop,es.lInnerDroop,bs.tilt,-1,finalGlow);
-      drawExpressiveEye(ctx,vcx+eyeSep,vcy+eyeOffY,rhw,rOpenH,es.rTopBow,es.rBotSquint,es.rOuterDroop,es.rInnerDroop,bs.tilt, 1,finalGlow);
+      // Tilt is mirrored per eye (sign convention from emotion def)
+      drawPillEye(ctx, vcx - eyeSep, vcy + eyeOffY, lW, lH, -bs.tilt, finalGlow);
+      drawPillEye(ctx, vcx + eyeSep, vcy + eyeOffY, rW, rH,  bs.tilt, finalGlow);
 
       // Debug update
       bs.debugTimer-=dt;
