@@ -101,7 +101,7 @@ function drawBubble(
 
   // Dark core fill
   ctx.fillStyle = "#000814";
-  const box = radius * 1.5;
+  const box = radius * 2.8;
   ctx.fillRect(cx - box, cy - box, box * 2, box * 2);
 
   // Rim glow 1 — wide soft bloom that follows the edge
@@ -427,7 +427,7 @@ export default function App() {
         pullX = x; pullY = y;
         pullVX = 0; pullVY = 0;
         pullRadius = 0;
-        pullTargetR = BR * 0.40;
+        pullTargetR = BR * 0.26;
         mouseX = x; mouseY = y;
       }
     };
