@@ -1,0 +1,362 @@
+Improve the existing blob character WITHOUT rebuilding or redesigning it.
+
+CRITICAL:
+Do NOT change the current visual style.
+Do NOT redesign the eyes.
+Do NOT add pupils.
+Do NOT turn this into a cartoon.
+Do NOT change the current aesthetic direction.
+
+The current design direction is CORRECT:
+- solid glowing cyan eyes
+- minimal facial features
+- mysterious expression
+- premium sci-fi feel
+- soft living blob
+- no childish styling
+
+The eyes must remain:
+- solid cyan glowing shapes
+- no pupils
+- no whites of eyes
+- no realistic eyeballs
+- no cartoon eyes
+- no emoji expressions
+
+Emotion and personality must be communicated ONLY through:
+- eye shape
+- eye openness
+- eye angle
+- eye spacing
+- blinking behavior
+- eyelid deformation
+- body movement
+- body tension
+- breathing speed
+- wobble behavior
+- leaning
+- glow intensity
+
+Keep the current:
+- single canvas architecture
+- 64-point blob outline
+- Catmull-Rom spline system
+- rim lighting
+- glow style
+- pull interaction
+- merge/jello system
+- capsule eye style
+- overall proportions
+- current rendering technique
+
+Do NOT replace the rendering system.
+
+Goal:
+Turn the current blob into a living entity through behavior and animation ONLY.
+
+==================================================
+1. ADD A LIVING BEHAVIOR SYSTEM
+==================================================
+
+The blob should feel alive and emotionally reactive.
+
+Add internal state systems for:
+
+emotion:
+- idle
+- curious
+- happy
+- excited
+- nervous
+- focused
+- sleepy
+- sleeping
+- shocked
+- suspicious
+
+attentionMode:
+- lookingAround
+- followingCursor
+- staring
+- ignoring
+- sleepyDrift
+
+activityState:
+- calm
+- alert
+- interacting
+- recovering
+- sleeping
+
+Do NOT use React state for animation-heavy values.
+Use refs/mutable objects inside the RAF loop.
+
+==================================================
+2. RANDOM AUTONOMOUS BEHAVIOR
+==================================================
+
+The blob should autonomously:
+- blink randomly
+- occasionally double blink
+- randomly look around
+- sometimes follow the cursor
+- sometimes ignore the cursor
+- occasionally stare at the user
+- become sleepy after inactivity
+- fall asleep sometimes
+- wake up when interacted with
+
+Behavior timing should be randomized and organic.
+
+Do NOT use obvious looping patterns.
+
+Examples:
+- blink every 2.5–6 seconds
+- emotion change every 6–15 seconds
+- sleep chance after long inactivity
+- random attention changes
+
+The character should feel semi-unpredictable.
+
+==================================================
+3. KEEP THE EYES MINIMAL
+==================================================
+
+The eyes are ONLY glowing cyan capsule shapes.
+
+NO pupils.
+NO eye whites.
+NO cartoon expressions.
+
+Use ONLY shape language.
+
+Each emotion should modify:
+- eye width
+- eye height
+- eye tilt
+- eye spacing
+- eyelid openness
+- blink timing
+- asymmetry
+
+Examples:
+
+idle:
+- relaxed medium-open eyes
+
+curious:
+- slightly wider eyes
+- subtle inward tilt
+
+happy:
+- softer slightly squinted eyes
+
+excited:
+- wider brighter eyes
+- faster blinking
+
+nervous:
+- tighter smaller eyes
+- rapid blinking
+
+focused:
+- narrowed sharp eyes
+
+sleepy:
+- half-open drooping eyes
+
+sleeping:
+- fully closed thin glowing lines
+
+shocked:
+- fully widened eyes
+
+suspicious:
+- asymmetric eye openness
+
+The blob must communicate emotion subtly and elegantly.
+
+==================================================
+4. BODY REACTION SYSTEM
+==================================================
+
+Use the existing blob deformation system.
+
+Map emotions to physical behavior.
+
+idle:
+- slow breathing
+- gentle wobble
+
+curious:
+- slight lean toward cursor
+- slightly more active wobble
+
+happy:
+- softer bounce
+- smoother deformation
+
+excited:
+- stronger wobble
+- faster breathing
+- slightly brighter glow
+
+nervous:
+- subtle trembling ripple
+- tighter shape tension
+
+focused:
+- reduced wobble
+- more stable shape
+- stronger rim intensity
+
+sleepy:
+- slower breathing
+- heavier movement
+
+sleeping:
+- almost motionless
+- slow subtle breathing
+
+shocked:
+- quick expansion pulse
+- temporary wobble burst
+
+suspicious:
+- asymmetrical lean
+- delayed reactions
+
+==================================================
+5. CURSOR PERSONALITY
+==================================================
+
+The blob should NOT constantly track the cursor.
+
+Behavior examples:
+- sometimes follows cursor
+- sometimes ignores it
+- sometimes watches it suspiciously
+- sometimes slowly turns toward it
+- sometimes looks away intentionally
+
+Cursor proximity should matter:
+- cursor near blob → curiosity increase
+- dragging blob → excitement/shock
+- release/merge → recovery state
+- inactivity → sleepy state
+
+Sleeping behavior:
+- movement alone should not always wake it
+- clicking or dragging instantly wakes it
+
+==================================================
+6. MICRO-ANIMATIONS
+==================================================
+
+Add subtle alive details:
+- slight body leaning
+- tiny outline ripples
+- soft glow fluctuation
+- breathing desync
+- tiny recoil after emotion changes
+- subtle pre-blink eye squeeze
+
+Keep everything subtle and premium.
+
+Do NOT make it hyperactive or goofy.
+
+==================================================
+7. DEBUG PANEL
+==================================================
+
+Add a lightweight overlay debug panel.
+
+Buttons:
+- Force Idle
+- Force Curious
+- Force Happy
+- Force Excited
+- Force Nervous
+- Force Focused
+- Force Sleepy
+- Force Sleeping
+- Force Shocked
+- Force Suspicious
+- Trigger Blink
+- Trigger Double Blink
+- Toggle Cursor Follow
+- Toggle Autonomous Brain
+- Toggle Physics Overlay
+
+Display:
+- current emotion
+- current attention mode
+- current activity state
+- FPS
+- dragging state
+
+==================================================
+8. PRESERVE CURRENT VISUAL DESIGN
+==================================================
+
+Do NOT:
+- redesign the blob
+- redesign the eyes
+- add pupils
+- add mouths
+- add facial features
+- add extra colors
+- make it cartoonish
+- replace the rendering system
+
+The current design direction is already correct.
+
+ONLY improve:
+- behavior
+- emotional states
+- life-like reactions
+- animation intelligence
+- subtle expressiveness
+
+==================================================
+9. FUTURE EVENT API
+==================================================
+
+Prepare internal functions for future dashboard integration:
+
+setEmotion()
+triggerReaction()
+triggerSleep()
+wakeUp()
+triggerBlink()
+
+Future events:
+- whale buy → excited
+- whale sell → nervous
+- defense trigger → focused
+- vote open → curious
+- tier up → shocked/excited
+- low activity → sleepy
+
+Do NOT integrate dashboard data yet.
+
+==================================================
+10. FINAL RESULT
+==================================================
+
+The final result should feel like:
+a living glowing organism inside a reactor.
+
+It should:
+- breathe
+- blink
+- react
+- think
+- sleep
+- stare
+- wobble
+- stretch
+- recover
+- feel emotionally alive
+
+WITHOUT changing the current design language.
