@@ -1,18 +1,19 @@
 import { useEffect, useRef } from "react";
 
+// ─── Math helpers ────────────────────────────────────────────────────────────
+
 function dist(x1: number, y1: number, x2: number, y2: number) {
   return Math.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2);
 }
-
 function lerp(a: number, b: number, t: number) {
   return a + (b - a) * t;
 }
-
 function clamp(v: number, lo: number, hi: number) {
   return Math.max(lo, Math.min(hi, v));
 }
 
-// Smooth catmull-rom spline through points, returns path on ctx
+// ─── Smooth spline through control points (Catmull-Rom) ──────────────────────
+
 function smoothBlobPath(
   ctx: CanvasRenderingContext2D,
   pts: { x: number; y: number }[]
@@ -34,196 +35,283 @@ function smoothBlobPath(
   ctx.closePath();
 }
 
+// ─── Main blob control points ─────────────────────────────────────────────────
+// Gravity squash + slow organic idle + damped-sine jello
+
 function getBlobPoints(
   cx: number,
   cy: number,
-  baseRadius: number,
-  jelloAmp: number,
+  baseR: number,
+  jelloValue: number, // oscillating (±), decays to 0
   jelloAngle: number,
   time: number,
   N = 64
-) {
+): { x: number; y: number }[] {
   const pts: { x: number; y: number }[] = [];
+  // Gravity squash: slightly wider than tall, settles on imaginary floor
+  const gravSquash = 0.10;
+  // Very slow weight-shift wave
+  const weightShift = Math.sin(time * 0.18) * 7;
+  // Slow breathing
+  const breathe = (Math.sin(time * 0.38) * 0.5 + 0.5) * 4;
+
   for (let i = 0; i < N; i++) {
     const a = (i / N) * Math.PI * 2;
+
+    // Gentle multi-frequency organic wobble (slow)
     const wobble =
-      Math.sin(a * 3 + time * 1.4) * 5 +
-      Math.sin(a * 5 - time * 0.9) * 3 +
-      Math.sin(a * 7 + time * 2.2) * 1.5 +
-      Math.sin(a * 2 - time * 0.5) * 4;
-    const jello = jelloAmp * Math.cos(2 * (a - jelloAngle));
-    const r = baseRadius + wobble + jello;
-    pts.push({ x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r });
+      Math.sin(a * 2 + time * 0.28) * 4.5 +
+      Math.sin(a * 3 - time * 0.22) * 3.0 +
+      Math.sin(a * 4 + time * 0.45) * 2.0 +
+      Math.sin(a * 1 - time * 0.12) * weightShift +
+      breathe;
+
+    // Jello: damped oscillation deforms on two axes
+    const jello = jelloValue * Math.cos(2 * (a - jelloAngle));
+
+    const r = baseR + wobble + jello;
+
+    // Apply gravity squash: scale x wider, y shorter
+    const px = cx + Math.cos(a) * r * (1 + gravSquash * 0.9);
+    const py = cy + Math.sin(a) * r * (1 - gravSquash * 0.55);
+
+    pts.push({ x: px, y: py });
   }
   return pts;
 }
+
+// ─── Draw the main blob with bubble gradient ──────────────────────────────────
 
 function drawBubbleBlob(
   ctx: CanvasRenderingContext2D,
   cx: number,
   cy: number,
   radius: number,
-  jelloAmp: number,
+  jelloValue: number,
   jelloAngle: number,
-  time: number,
-  outerColor: string,
-  midColor: string,
-  rimColor: string,
-  N = 64
+  time: number
 ) {
-  const pts = getBlobPoints(cx, cy, radius, jelloAmp, jelloAngle, time, N);
+  const pts = getBlobPoints(cx, cy, radius, jelloValue, jelloAngle, time);
 
   ctx.save();
   smoothBlobPath(ctx, pts);
   ctx.clip();
 
-  // Bubble radial gradient: transparent core → color rim
-  const off = radius * 0.12;
+  // Light blue bubble: transparent core → blue ring → bright rim → fade
+  const off = radius * 0.13;
   const grd = ctx.createRadialGradient(
-    cx - off, cy - off * 1.2, radius * 0.01,
-    cx, cy, radius * 1.18
+    cx - off, cy - off * 1.3, radius * 0.01,
+    cx, cy, radius * 1.22
   );
-  grd.addColorStop(0.0, "rgba(0,0,0,0)");
-  grd.addColorStop(0.45, "rgba(0,0,0,0)");
-  grd.addColorStop(0.62, outerColor);
-  grd.addColorStop(0.78, midColor);
-  grd.addColorStop(0.90, rimColor);
-  grd.addColorStop(0.98, outerColor);
-  grd.addColorStop(1.0, "rgba(0,0,0,0)");
+  grd.addColorStop(0.00, "rgba(0,0,0,0)");
+  grd.addColorStop(0.40, "rgba(0,0,0,0)");
+  grd.addColorStop(0.58, "rgba(90, 200, 255, 0.25)");
+  grd.addColorStop(0.72, "rgba(60, 180, 255, 0.60)");
+  grd.addColorStop(0.85, "rgba(140, 230, 255, 0.90)");
+  grd.addColorStop(0.94, "rgba(200, 245, 255, 0.70)");
+  grd.addColorStop(1.00, "rgba(60, 180, 255, 0.00)");
 
   ctx.fillStyle = grd;
-  ctx.fillRect(cx - radius * 1.3, cy - radius * 1.3, radius * 2.6, radius * 2.6);
+  ctx.fillRect(cx - radius * 1.4, cy - radius * 1.4, radius * 2.8, radius * 2.8);
 
-  // Inner highlight shimmer
+  // Inner specular highlight
   const hl = ctx.createRadialGradient(
-    cx - off * 2, cy - off * 2.5, 0,
-    cx - off * 2, cy - off * 2.5, radius * 0.55
+    cx - off * 2.2, cy - off * 3.0, 0,
+    cx - off * 1.5, cy - off * 2.0, radius * 0.50
   );
-  hl.addColorStop(0, "rgba(255,255,255,0.12)");
-  hl.addColorStop(1, "rgba(255,255,255,0)");
+  hl.addColorStop(0, "rgba(255,255,255,0.18)");
+  hl.addColorStop(1, "rgba(255,255,255,0.00)");
   ctx.fillStyle = hl;
-  ctx.fillRect(cx - radius * 1.3, cy - radius * 1.3, radius * 2.6, radius * 2.6);
+  ctx.fillRect(cx - radius * 1.4, cy - radius * 1.4, radius * 2.8, radius * 2.8);
 
   ctx.restore();
 
   // Rim glow stroke
   ctx.save();
   smoothBlobPath(ctx, pts);
-  ctx.strokeStyle = rimColor;
-  ctx.lineWidth = 1.8;
-  ctx.globalAlpha = 0.55;
+  ctx.strokeStyle = "rgba(160, 235, 255, 0.55)";
+  ctx.lineWidth = 2.0;
   ctx.stroke();
   ctx.restore();
 }
 
-function drawConnection(
+// ─── Draw the pulled-out piece (smooth ellipse, elongated toward pull dir) ───
+
+function drawPullPiece(
+  ctx: CanvasRenderingContext2D,
+  px: number,
+  py: number,
+  radius: number,
+  bx: number,
+  by: number,
+  time: number
+) {
+  if (radius < 2) return;
+
+  const angle = Math.atan2(py - by, px - bx);
+  const d = dist(px, py, bx, by);
+
+  // Slightly elongate in pull direction based on distance
+  const stretch = clamp(1 + d * 0.0025, 1, 1.25);
+  const squishPerp = 1 / stretch;
+
+  ctx.save();
+  ctx.translate(px, py);
+  ctx.rotate(angle);
+  ctx.scale(stretch, squishPerp);
+
+  // Smooth circle (no random wobble — clean pulled piece)
+  ctx.beginPath();
+  ctx.arc(0, 0, radius, 0, Math.PI * 2);
+
+  // Same bubble gradient, fitted to this piece
+  const grd = ctx.createRadialGradient(
+    -radius * 0.12, -radius * 0.18, radius * 0.01,
+    0, 0, radius * 1.18
+  );
+  grd.addColorStop(0.00, "rgba(0,0,0,0)");
+  grd.addColorStop(0.38, "rgba(0,0,0,0)");
+  grd.addColorStop(0.60, "rgba(90, 200, 255, 0.30)");
+  grd.addColorStop(0.75, "rgba(60, 180, 255, 0.65)");
+  grd.addColorStop(0.88, "rgba(140, 230, 255, 0.92)");
+  grd.addColorStop(0.96, "rgba(200, 245, 255, 0.65)");
+  grd.addColorStop(1.00, "rgba(60, 180, 255, 0.00)");
+  ctx.fillStyle = grd;
+  ctx.fill();
+
+  // Rim
+  ctx.strokeStyle = "rgba(160, 235, 255, 0.55)";
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+
+  // Specular
+  const hl = ctx.createRadialGradient(-radius * 0.3, -radius * 0.4, 0, -radius * 0.3, -radius * 0.4, radius * 0.45);
+  hl.addColorStop(0, "rgba(255,255,255,0.2)");
+  hl.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = hl;
+  ctx.fill();
+
+  ctx.restore();
+}
+
+// ─── Draw the stretchy connection strand ──────────────────────────────────────
+
+function drawStrand(
   ctx: CanvasRenderingContext2D,
   x1: number, y1: number, r1: number,
-  x2: number, y2: number, r2: number,
-  color: string
+  x2: number, y2: number, r2: number
 ) {
   const d = dist(x1, y1, x2, y2);
-  const maxD = r1 + r2 * 2.2;
-  if (d >= maxD) return;
+  const maxD = r1 + r2 * 2.6;
+  if (d >= maxD || r2 < 3) return;
 
-  const t = clamp(1 - d / maxD, 0, 1);
-  const neckW1 = r1 * 0.55 * t;
-  const neckW2 = r2 * 0.65 * t;
+  const t = clamp(1 - (d - r1 * 0.2) / (maxD - r1 * 0.2), 0, 1);
+  const w1 = r1 * 0.50 * t;
+  const w2 = r2 * 0.60 * t;
 
   const angle = Math.atan2(y2 - y1, x2 - x1);
   const perp = angle + Math.PI / 2;
 
-  const cx1 = x1 + Math.cos(angle) * (r1 * 0.75);
-  const cy1 = y1 + Math.sin(angle) * (r1 * 0.75);
-  const cx2 = x2 - Math.cos(angle) * (r2 * 0.6);
-  const cy2 = y2 - Math.sin(angle) * (r2 * 0.6);
+  // Points on edges of each circle
+  const edge1x = x1 + Math.cos(angle) * r1 * 0.82;
+  const edge1y = y1 + Math.sin(angle) * r1 * 0.82;
+  const edge2x = x2 - Math.cos(angle) * r2 * 0.75;
+  const edge2y = y2 - Math.sin(angle) * r2 * 0.75;
 
-  const mid = 0.5;
-  const cpX = lerp(cx1, cx2, mid);
-  const cpY = lerp(cy1, cy2, mid);
+  const cp1x = edge1x + Math.cos(angle) * (d * 0.2);
+  const cp1y = edge1y + Math.sin(angle) * (d * 0.2);
+  const cp2x = edge2x - Math.cos(angle) * (d * 0.2);
+  const cp2y = edge2y - Math.sin(angle) * (d * 0.2);
 
   ctx.save();
   ctx.beginPath();
 
-  ctx.moveTo(cx1 + Math.cos(perp) * neckW1, cy1 + Math.sin(perp) * neckW1);
-  ctx.quadraticCurveTo(
-    cpX + Math.cos(perp) * ((neckW1 + neckW2) * 0.4),
-    cpY + Math.sin(perp) * ((neckW1 + neckW2) * 0.4),
-    cx2 + Math.cos(perp) * neckW2,
-    cy2 + Math.sin(perp) * neckW2
+  ctx.moveTo(
+    edge1x + Math.cos(perp) * w1,
+    edge1y + Math.sin(perp) * w1
   );
-
-  ctx.lineTo(cx2 - Math.cos(perp) * neckW2, cy2 - Math.sin(perp) * neckW2);
-  ctx.quadraticCurveTo(
-    cpX - Math.cos(perp) * ((neckW1 + neckW2) * 0.4),
-    cpY - Math.sin(perp) * ((neckW1 + neckW2) * 0.4),
-    cx1 - Math.cos(perp) * neckW1,
-    cy1 - Math.sin(perp) * neckW1
+  ctx.bezierCurveTo(
+    cp1x + Math.cos(perp) * (w1 * 0.5),
+    cp1y + Math.sin(perp) * (w1 * 0.5),
+    cp2x + Math.cos(perp) * (w2 * 0.5),
+    cp2y + Math.sin(perp) * (w2 * 0.5),
+    edge2x + Math.cos(perp) * w2,
+    edge2y + Math.sin(perp) * w2
   );
-
+  ctx.lineTo(
+    edge2x - Math.cos(perp) * w2,
+    edge2y - Math.sin(perp) * w2
+  );
+  ctx.bezierCurveTo(
+    cp2x - Math.cos(perp) * (w2 * 0.5),
+    cp2y - Math.sin(perp) * (w2 * 0.5),
+    cp1x - Math.cos(perp) * (w1 * 0.5),
+    cp1y - Math.sin(perp) * (w1 * 0.5),
+    edge1x - Math.cos(perp) * w1,
+    edge1y - Math.sin(perp) * w1
+  );
   ctx.closePath();
 
   const grd = ctx.createLinearGradient(x1, y1, x2, y2);
-  grd.addColorStop(0, color);
-  grd.addColorStop(0.5, color.replace(/[\d.]+\)$/, `${t * 0.85})`));
-  grd.addColorStop(1, color);
+  grd.addColorStop(0, `rgba(100, 210, 255, ${t * 0.65})`);
+  grd.addColorStop(0.5, `rgba(60, 180, 255, ${t * 0.40})`);
+  grd.addColorStop(1, `rgba(100, 210, 255, ${t * 0.65})`);
   ctx.fillStyle = grd;
-  ctx.globalAlpha = t;
   ctx.fill();
+
   ctx.restore();
 }
+
+// ─── Draw eyes (vertical pill capsules) ──────────────────────────────────────
 
 function drawEyes(
   ctx: CanvasRenderingContext2D,
   bx: number, by: number, br: number,
   blinkP: number
 ) {
-  const eyeOffY = -br * 0.16;
+  const eyeOffY = -br * 0.14;
   const eyeSep = br * 0.30;
-  const eyeW = br * 0.27;
-  const maxH = br * 0.15;
-  const eyeH = maxH * (1 - blinkP);
+  // Vertical pill: height >> width
+  const eyeH = br * 0.34;
+  const eyeW = br * 0.17 * (1 - blinkP * 0.98);  // squish horizontally to blink
 
   [bx - eyeSep, bx + eyeSep].forEach((ex) => {
     const ey = by + eyeOffY;
     ctx.save();
-    ctx.shadowColor = "rgba(0,0,0,0.6)";
+    ctx.shadowColor = "rgba(0,0,0,0.5)";
     ctx.shadowBlur = 10;
 
-    if (eyeH < 2.5) {
-      // Fully closed - just a thin line
+    if (eyeW < 2) {
+      // Closed — thin horizontal line
       ctx.beginPath();
-      ctx.moveTo(ex - eyeW / 2, ey);
-      ctx.lineTo(ex + eyeW / 2, ey);
-      ctx.strokeStyle = "rgba(255,255,255,0.85)";
-      ctx.lineWidth = 2.5;
+      ctx.moveTo(ex - eyeH * 0.35, ey);
+      ctx.lineTo(ex + eyeH * 0.35, ey);
+      ctx.strokeStyle = "rgba(255,255,255,0.88)";
+      ctx.lineWidth = 3;
       ctx.lineCap = "round";
       ctx.stroke();
     } else {
-      // Pill / capsule shape
-      const r = eyeH / 2;
+      // Vertical pill: arc on top, arc on bottom
+      const rx = eyeW / 2;
+      const ry = eyeH / 2;
       ctx.beginPath();
-      ctx.arc(ex - eyeW / 2 + r, ey, r, Math.PI / 2, -Math.PI / 2);
-      ctx.arc(ex + eyeW / 2 - r, ey, r, -Math.PI / 2, Math.PI / 2);
-      ctx.closePath();
-      ctx.fillStyle = "rgba(255,255,255,0.96)";
+      // Draw as ellipse (vertical)
+      ctx.ellipse(ex, ey, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.96)";
       ctx.fill();
 
-      // Highlight
-      ctx.save();
-      ctx.clip();
+      // Inner specular shine (top of pill)
       ctx.beginPath();
-      ctx.arc(ex - eyeW / 2 + r, ey - eyeH * 0.1, r * 0.5, Math.PI / 2, -Math.PI / 2);
-      ctx.arc(ex + eyeW * 0.1, ey - eyeH * 0.1, r * 0.3, -Math.PI / 2, Math.PI / 2);
-      ctx.closePath();
+      ctx.ellipse(ex - rx * 0.18, ey - ry * 0.28, rx * 0.38, ry * 0.28, -0.1, 0, Math.PI * 2);
       ctx.fillStyle = "rgba(255,255,255,0.55)";
       ctx.fill();
-      ctx.restore();
     }
 
     ctx.restore();
   });
 }
+
+// ─── Main component ───────────────────────────────────────────────────────────
 
 export default function App() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -240,141 +328,127 @@ export default function App() {
     resize();
     window.addEventListener("resize", resize);
 
-    // === STATE ===
-    let BLOB_R = () => Math.min(canvas.width, canvas.height) * 0.19;
+    const getBR = () => Math.min(canvas.width, canvas.height) * 0.19;
 
     let blobX = canvas.width / 2;
     let blobY = canvas.height / 2;
 
-    // Jello
+    // Jello (damped sine oscillation)
     let jelloAmp = 0;
     let jelloAngle = 0;
+    let jelloT = 0; // time since last trigger
 
     // Blink
-    let blinkTimer = 2 + Math.random() * 2;
-    let blinkProgress = 0;
-    let blinkClosing = false;
+    let blinkTimer = 1.5 + Math.random() * 2;
+    let blinkP = 0;
+    let blinkDir = 0; // 0 = idle, 1 = closing, -1 = opening
 
-    // Pull
+    // Pull state
     let pulling = false;
     let returning = false;
     let pullX = 0, pullY = 0;
     let pullVX = 0, pullVY = 0;
     let pullRadius = 0;
+    let pullTargetRadius = 0;
 
     // Mouse
     let mouseX = canvas.width / 2;
     let mouseY = canvas.height / 2;
 
-    let t = 0;
-    let lastTime = performance.now();
+    let time = 0;
+    let lastNow = performance.now();
 
-    // === LOOP ===
+    // ── Loop ────────────────────────────────────────────────────────────────
+
     function loop(now: number) {
-      const dt = Math.min((now - lastTime) / 1000, 0.05);
-      lastTime = now;
-      t += dt;
+      const dt = Math.min((now - lastNow) / 1000, 0.05);
+      lastNow = now;
+      time += dt;
 
-      const BR = BLOB_R();
+      const BR = getBR();
 
-      // Blink
+      // Blink logic
       blinkTimer -= dt;
-      if (blinkTimer <= 0 && !blinkClosing && blinkProgress === 0) {
-        blinkClosing = true;
+      if (blinkTimer <= 0 && blinkDir === 0 && blinkP === 0) {
+        blinkDir = 1;
       }
-      if (blinkClosing) {
-        blinkProgress = Math.min(1, blinkProgress + dt * 10);
-        if (blinkProgress >= 1) {
-          blinkClosing = false;
-          blinkTimer = 3 + Math.random() * 3;
+      if (blinkDir === 1) {
+        blinkP = Math.min(1, blinkP + dt * 9);
+        if (blinkP >= 1) blinkDir = -1;
+      } else if (blinkDir === -1) {
+        blinkP = Math.max(0, blinkP - dt * 7);
+        if (blinkP <= 0) {
+          blinkDir = 0;
+          blinkTimer = 2.5 + Math.random() * 3;
         }
-      } else if (blinkProgress > 0) {
-        blinkProgress = Math.max(0, blinkProgress - dt * 8);
       }
 
-      // Jello decay
-      jelloAmp *= Math.pow(0.88, dt * 60);
-      jelloAngle += dt * 4;
-      if (jelloAmp < 0.2) jelloAmp = 0;
+      // Jello: damped sine — smooth and physically correct
+      jelloT += dt;
+      const jelloValue = jelloT < 0.02
+        ? 0
+        : jelloAmp * Math.exp(-jelloT * 4.0) * Math.sin(jelloT * 16);
 
-      // Pull physics
+      // Pull: follow mouse with soft lag
       if (pulling && !returning) {
-        const lag = 0.22;
+        const lag = 0.18;
         pullX = lerp(pullX, mouseX, lag);
         pullY = lerp(pullY, mouseY, lag);
-        pullRadius = lerp(pullRadius, BR * 0.44, dt * 5);
+        pullRadius = lerp(pullRadius, pullTargetRadius, dt * 6);
       }
 
+      // Return: smooth spring — low stiffness so it floats back gently
       if (returning) {
-        const kx = (blobX - pullX) * 0.14;
-        const ky = (blobY - pullY) * 0.14;
-        pullVX = (pullVX + kx) * 0.72;
-        pullVY = (pullVY + ky) * 0.72;
+        const spring = 0.045;
+        const damp = 0.88;
+        pullVX = (pullVX + (blobX - pullX) * spring) * damp;
+        pullVY = (pullVY + (blobY - pullY) * spring) * damp;
         pullX += pullVX;
         pullY += pullVY;
-        pullRadius = lerp(pullRadius, 0, dt * 4);
-
+        // Shrink the piece as it approaches
         const d = dist(pullX, pullY, blobX, blobY);
-        if (d < BR * 0.55 || pullRadius < 4) {
+        const absorb = clamp(1 - d / (BR * 0.8), 0, 1);
+        pullRadius = lerp(pullRadius, 0, dt * 2.5 + absorb * 0.08);
+
+        if (d < BR * 0.5 || pullRadius < 4) {
           pulling = false;
           returning = false;
           pullRadius = 0;
-          jelloAmp = 28 + Math.random() * 12;
+          jelloAmp = 22 + Math.random() * 10;
           jelloAngle = Math.atan2(pullY - blobY, pullX - blobX);
+          jelloT = 0;
         }
       }
 
-      // Draw
+      // ── Draw ──────────────────────────────────────────────────────────────
+
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.fillStyle = "#000";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      // Color scheme: vibrant iridescent teal/purple/pink
-      const c1 = "rgba(80, 0, 220, 0.5)";
-      const c2 = "rgba(220, 0, 180, 0.7)";
-      const c3 = "rgba(100, 220, 255, 0.85)";
-
-      // Draw connection + pulled blob
-      if (pulling && pullRadius > 3) {
-        drawConnection(ctx, blobX, blobY, BR, pullX, pullY, pullRadius, "rgba(140, 0, 255, 0.55)");
-        drawBubbleBlob(ctx, pullX, pullY, pullRadius, 0, 0, t * 2.0, c1, c2, c3, 40);
+      // Strand + pulled piece (behind main blob)
+      if (pulling && pullRadius > 2) {
+        drawStrand(ctx, blobX, blobY, BR, pullX, pullY, pullRadius);
+        drawPullPiece(ctx, pullX, pullY, pullRadius, blobX, blobY, time);
       }
 
-      // Main blob (on top of connection)
-      drawBubbleBlob(ctx, blobX, blobY, BR, jelloAmp, jelloAngle, t, c1, c2, c3);
+      // Main blob on top
+      drawBubbleBlob(ctx, blobX, blobY, BR, jelloValue, jelloAngle, time);
 
       // Eyes
-      drawEyes(ctx, blobX, blobY, BR, blinkProgress);
-
-      // Cursor glow hint inside blob
-      if (!pulling) {
-        const d = dist(mouseX, mouseY, blobX, blobY);
-        if (d < BR) {
-          const strength = 1 - d / BR;
-          ctx.save();
-          const grd = ctx.createRadialGradient(mouseX, mouseY, 0, mouseX, mouseY, 22);
-          grd.addColorStop(0, `rgba(255,255,255,${strength * 0.18})`);
-          grd.addColorStop(1, "rgba(255,255,255,0)");
-          ctx.fillStyle = grd;
-          ctx.beginPath();
-          ctx.arc(mouseX, mouseY, 22, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        }
-      }
+      drawEyes(ctx, blobX, blobY, BR, blinkP);
 
       animId = requestAnimationFrame(loop);
     }
 
     animId = requestAnimationFrame(loop);
 
-    // === EVENTS ===
-    const getPos = (e: MouseEvent | Touch) => ({ x: e.clientX, y: e.clientY });
+    // ── Events ──────────────────────────────────────────────────────────────
 
     const startPull = (x: number, y: number) => {
-      const BR = BLOB_R();
+      const BR = getBR();
       const d = dist(x, y, blobX, blobY);
-      if (d < BR * 1.05) {
+      if (d < BR * 1.08) {
         pulling = true;
         returning = false;
         pullX = x;
@@ -382,6 +456,7 @@ export default function App() {
         pullVX = 0;
         pullVY = 0;
         pullRadius = 0;
+        pullTargetRadius = BR * 0.42;
         mouseX = x;
         mouseY = y;
       }
@@ -393,10 +468,7 @@ export default function App() {
       }
     };
 
-    const onMouseMove = (e: MouseEvent) => {
-      mouseX = e.clientX;
-      mouseY = e.clientY;
-    };
+    const onMouseMove = (e: MouseEvent) => { mouseX = e.clientX; mouseY = e.clientY; };
     const onMouseDown = (e: MouseEvent) => startPull(e.clientX, e.clientY);
     const onMouseUp = () => endPull();
 
@@ -408,8 +480,7 @@ export default function App() {
     const onTouchStart = (e: TouchEvent) => {
       e.preventDefault();
       const t = e.touches[0];
-      mouseX = t.clientX;
-      mouseY = t.clientY;
+      mouseX = t.clientX; mouseY = t.clientY;
       startPull(t.clientX, t.clientY);
     };
     const onTouchEnd = () => endPull();
