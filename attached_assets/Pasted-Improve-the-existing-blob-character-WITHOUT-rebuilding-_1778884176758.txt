@@ -1,0 +1,321 @@
+Improve the existing blob character WITHOUT rebuilding it from scratch.
+
+Very important:
+Keep the current foundation:
+- single React component / full-screen canvas
+- 64-point blob outline system
+- Catmull-Rom spline shape
+- current glow/rim lighting
+- current pull interaction
+- current jello merge deformation
+- current eye rendering approach
+- requestAnimationFrame loop
+- no physics libraries
+- no game engines
+
+Do NOT replace the current blob system with SVG, DOM elements, Three.js, PixiJS, Framer Motion, or metaballs.
+
+Goal:
+Turn the existing blob from “interactive goo” into a living character called Pulse Entity.
+
+The character must feel alive:
+- expressive
+- curious
+- unpredictable
+- emotionally reactive
+- sometimes sleepy
+- sometimes watching the user
+- sometimes ignoring the user
+- physically soft and heavy
+
+Add a proper behavior/emotion system on top of the existing rendering.
+
+==================================================
+1. ADD CHARACTER STATE SYSTEM
+==================================================
+
+Create internal state for:
+
+emotion:
+- idle
+- curious
+- happy
+- excited
+- nervous
+- focused
+- sleepy
+- sleeping
+- shocked
+- suspicious
+
+attentionMode:
+- idleLookAround
+- followCursor
+- stareAtCursor
+- ignoreCursor
+- sleepyDrift
+
+activityState:
+- calm
+- alert
+- interacting
+- recovering
+- sleeping
+
+Do not use React state for high-frequency animation values.
+Use refs/mutable objects inside the animation loop so performance stays smooth.
+
+==================================================
+2. RANDOM BEHAVIOR BRAIN
+==================================================
+
+Add autonomous behavior timers inside the animation loop.
+
+The blob should:
+- blink randomly every 2.5–6 seconds
+- occasionally double-blink
+- change emotion every 6–15 seconds
+- randomly choose whether to follow the cursor
+- sometimes stare at the cursor for 2–5 seconds
+- sometimes ignore the cursor completely
+- occasionally get sleepy
+- rarely close eyes and sleep for 4–10 seconds
+- wake up if user clicks/drags it
+
+Important:
+Behavior must feel organic, not like predictable loops.
+
+Use randomized next-event timestamps, not setInterval spam.
+
+==================================================
+3. IMPROVE EYES — MOST IMPORTANT
+==================================================
+
+The eyes are the soul of this character.
+
+Keep the current pill/capsule eyes, but upgrade them.
+
+Each emotion should visibly affect:
+- eye height
+- eye width
+- eye spacing
+- pupil position
+- pupil size
+- eyelid openness
+- brow/upper-lid angle if possible
+- blink speed
+
+Eye behavior requirements:
+- random blinking
+- double blink
+- sleepy slow blink
+- shocked wide eyes
+- nervous tiny pupils / darting eyes
+- focused narrowed eyes
+- happy curved/squinted eyes
+- suspicious asymmetric eyes
+- sleeping closed eyes
+- curious eyes follow cursor with delay
+
+Add pupil movement:
+- pupils should follow cursor when attentionMode is followCursor or stareAtCursor
+- pupils should randomly look around when idleLookAround
+- pupils should drift slowly when sleepy
+- pupils should make small micro-saccades so they feel alive
+- pupil movement should be clamped inside the eye shape
+
+Add eye inertia:
+- pupils should smoothly chase their target, not snap instantly
+- use simple lerp/spring behavior
+
+==================================================
+4. BODY SHOULD REACT TO EMOTIONS
+==================================================
+
+Use the existing blob deformation system.
+
+Map emotions to body behavior:
+
+idle:
+- slow breathing
+- soft wobble
+
+curious:
+- slight lean toward cursor
+- eyes open a bit wider
+- small head/body tilt
+
+happy:
+- softer wider eyes
+- slightly faster breathing
+- gentle bounce
+
+excited:
+- faster pulse
+- stronger wobble
+- brighter rim glow
+- more energetic eyes
+
+nervous:
+- tiny fast eye darts
+- subtle trembling ripple in outline
+- slightly tighter body
+
+focused:
+- narrowed eyes
+- slower breathing
+- stronger cyan rim
+
+sleepy:
+- slower breathing
+- droopy eyes
+- reduced wobble
+
+sleeping:
+- eyes closed
+- very slow breathing
+- almost no cursor response
+
+shocked:
+- wide eyes
+- body expands briefly
+- rim flash
+
+suspicious:
+- one eye slightly more closed
+- slow sideways glance
+- asymmetric expression
+
+==================================================
+5. CURSOR PERSONALITY
+==================================================
+
+The blob should not always follow the cursor.
+
+Implement this logic:
+
+- Sometimes it follows the cursor with its eyes.
+- Sometimes it watches the cursor suspiciously.
+- Sometimes it ignores the cursor and looks elsewhere.
+- If cursor gets close to the blob, it becomes curious.
+- If user clicks/drag pulls, it becomes shocked/excited.
+- After release/merge, it enters recovering state briefly.
+- If no user interaction for 20–40 seconds, it may become sleepy.
+- If no interaction for longer, it may sleep.
+
+When sleeping:
+- cursor movement alone should not always wake it
+- clicking/dragging wakes it immediately
+
+==================================================
+6. ADD MICRO-ANIMATIONS
+==================================================
+
+Add subtle alive details:
+
+- occasional tiny outline ripple
+- slight body lean toward attention target
+- tiny breathing delay between body and eyes
+- soft glow intensity fluctuation
+- subtle eye squeeze before blink
+- little recoil after sudden emotion changes
+
+Do not overdo it.
+It should feel premium, not chaotic.
+
+==================================================
+7. DEBUG PANEL
+==================================================
+
+Add a simple debug panel overlay.
+
+Controls:
+- Force Idle
+- Force Curious
+- Force Happy
+- Force Excited
+- Force Nervous
+- Force Focused
+- Force Sleepy
+- Force Sleeping
+- Force Shocked
+- Force Suspicious
+- Trigger Blink
+- Trigger Double Blink
+- Toggle Cursor Follow
+- Toggle Autonomous Brain
+- Toggle Physics Overlay
+
+Show current:
+- emotion
+- attentionMode
+- activityState
+- FPS
+- isDragging
+- blink state
+
+==================================================
+8. PRESERVE CURRENT INTERACTION
+==================================================
+
+Do not break:
+- click/tap pull interaction
+- sphere pull piece
+- bezier strand
+- spring return
+- merge absorption
+- jello bounce
+- current responsive scaling
+- glow/rim style
+
+Only improve and extend.
+
+==================================================
+9. ADD CLEAN INTERNAL API
+==================================================
+
+Prepare the character for future dashboard integration.
+
+Expose or organize functions internally like:
+
+setEmotion(emotion)
+triggerReaction(type)
+triggerBlink()
+triggerSleep()
+wakeUp()
+setAttentionMode(mode)
+
+Future dashboard events will use:
+- whale buy → excited
+- whale sell → nervous
+- defense trigger → focused
+- vote open → curious
+- tier up → shocked/excited
+- low volume → sleepy
+- inactive market → sleeping
+
+Do not connect dashboard data yet.
+Just make the API structure ready.
+
+==================================================
+10. FINAL FEELING
+==================================================
+
+When I open the app, the blob should feel like a living digital creature.
+
+It should:
+- breathe
+- blink
+- look around
+- follow me sometimes
+- ignore me sometimes
+- sleep
+- wake up
+- react emotionally
+- stretch when pulled
+- bounce when it merges back
+- feel soft, heavy, and alive
+
+Most important:
+Do not destroy the current base.
+Improve the character intelligence, eyes, emotions, and behavior system on top of the existing blob.
