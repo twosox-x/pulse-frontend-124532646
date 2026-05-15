@@ -19,31 +19,32 @@ interface EmotionDef {
   trackGain: number;           // eye-tracking responsiveness 0-1
   lookYBias: number;           // mood gaze offset (negative = look up, positive = down)
   holdMin: number; holdMax: number;
-  // Saccade behavior: 0 = locked-on, 1 = lots of darting
-  saccadeAmt: number;
+  saccadeAmt: number;          // 0 = locked-on, 1 = lots of darting
+  body: [number, number, number]; // RGB rim color
+  eye:  [number, number, number]; // RGB eye tint (kept near-white for readability)
 }
 
 const E: Record<Emotion, EmotionDef> = {
-  // Resting
-  idle:       { pillH: 1.00, pillW: 1.00, tilt: 0,      spacing: 1.00, blinkMin: 3.0, blinkMax: 5.5, blinkScale: 1.0, breathRate: 0.35, breathDepth: 0.018, wobbleAmp: 1.00, trembleAmp: 0,   glowMult: 1.00, trackGain: 0.60, lookYBias: 0,     saccadeAmt: 0.55, holdMin: 4,  holdMax: 9 },
-  // Cursor approaches → head-tilt asymmetry, eyes lift slightly (interested)
-  curious:    { pillH: 1.20, pillW: 1.04, rightPillH: 1.05, tilt: 0.12, spacing: 0.92, blinkMin: 4.5, blinkMax: 8.5, blinkScale: 0.90, breathRate: 0.44, breathDepth: 0.020, wobbleAmp: 1.20, trembleAmp: 0,   glowMult: 1.10, trackGain: 0.90, lookYBias: -0.04, saccadeAmt: 0.20, holdMin: 3,  holdMax: 6 },
-  // Joy — squint, gaze lifts, soft happy blinks
-  happy:      { pillH: 0.42, pillW: 1.22, tilt: -0.13,  spacing: 1.07, blinkMin: 2.8, blinkMax: 5.0, blinkScale: 1.10, breathRate: 0.45, breathDepth: 0.024, wobbleAmp: 1.25, trembleAmp: 0,   glowMult: 1.24, trackGain: 0.35, lookYBias: -0.05, saccadeAmt: 0.10, holdMin: 2.5,holdMax: 4 },
-  // Bouncy energy — wide-eyed, snappy blinks, lots of body wobble
-  excited:    { pillH: 1.32, pillW: 1.12, tilt: 0.06,   spacing: 1.08, blinkMin: 1.4, blinkMax: 2.5, blinkScale: 0.70, breathRate: 0.90, breathDepth: 0.036, wobbleAmp: 2.20, trembleAmp: 0,   glowMult: 1.34, trackGain: 1.00, lookYBias: -0.02, saccadeAmt: 0.45, holdMin: 2,  holdMax: 4 },
-  // Anxious — narrow shaky eyes, fast nervous blinks
-  nervous:    { pillH: 0.78, pillW: 0.78, tilt: 0.06,   spacing: 0.84, blinkMin: 0.4, blinkMax: 1.2, blinkScale: 0.65, breathRate: 0.95, breathDepth: 0.012, wobbleAmp: 0.55, trembleAmp: 1.2, glowMult: 0.85, trackGain: 1.15, lookYBias: 0.02,  saccadeAmt: 0.95, holdMin: 1.5,holdMax: 3.5 },
-  // Studying — flat slit, locked on cursor, no saccades
-  focused:    { pillH: 0.38, pillW: 1.32, tilt: 0,      spacing: 1.00, blinkMin: 7.0, blinkMax: 12.0,blinkScale: 0.85, breathRate: 0.26, breathDepth: 0.010, wobbleAmp: 0.42, trembleAmp: 0,   glowMult: 1.28, trackGain: 1.30, lookYBias: 0,     saccadeAmt: 0,    holdMin: 3,  holdMax: 7 },
-  // Drowsy — heavy slow blinks, gaze drops, head tilts
-  sleepy:     { pillH: 0.34, pillW: 0.94, tilt: -0.10,  spacing: 1.00, blinkMin: 1.6, blinkMax: 3.0, blinkScale: 1.80, breathRate: 0.20, breathDepth: 0.028, wobbleAmp: 0.38, trembleAmp: 0,   glowMult: 0.62, trackGain: 0.20, lookYBias: 0.06,  saccadeAmt: 0.05, holdMin: 4,  holdMax: 9 },
-  // Asleep — line, no tracking
-  sleeping:   { pillH: 0.025,pillW: 1.00, tilt: 0,      spacing: 1.00, blinkMin: 999, blinkMax: 999, blinkScale: 1.0, breathRate: 0.13, breathDepth: 0.034, wobbleAmp: 0.18, trembleAmp: 0,   glowMult: 0.28, trackGain: 0,    lookYBias: 0.08,  saccadeAmt: 0,    holdMin: 999,holdMax: 999 },
-  // Startled — frozen wide, body briefly compressed (NOT bouncy), no blink
-  shocked:    { pillH: 1.62, pillW: 1.28, tilt: 0,      spacing: 1.16, blinkMin: 9.0, blinkMax: 16.0,blinkScale: 1.0, breathRate: 0.45, breathDepth: 0.014, wobbleAmp: 0.50, trembleAmp: 0,   glowMult: 1.55, trackGain: 0.20, lookYBias: -0.03, saccadeAmt: 0,    holdMin: 1,  holdMax: 2 },
-  // Wink-style asymmetry — one eye nearly closed, tilted gaze
-  suspicious: { pillH: 0.92, pillW: 1.00, rightPillH: 0.30, rightPillW: 0.95, tilt: 0.11, spacing: 0.93, blinkMin: 4.0, blinkMax: 9.0, blinkScale: 0.95, breathRate: 0.35, breathDepth: 0.014, wobbleAmp: 0.72, trembleAmp: 0, glowMult: 0.92, trackGain: 1.00, lookYBias: 0,     saccadeAmt: 0.05, holdMin: 2.5,holdMax: 5 },
+  // Resting — classic light blue
+  idle:       { pillH: 1.00, pillW: 1.00, tilt: 0,      spacing: 1.00, blinkMin: 3.0, blinkMax: 5.5, blinkScale: 1.0, breathRate: 0.35, breathDepth: 0.018, wobbleAmp: 1.00, trembleAmp: 0,   glowMult: 1.00, trackGain: 0.60, lookYBias: 0,     saccadeAmt: 0.55, holdMin: 4,  holdMax: 9, body: [80,200,255], eye: [255,255,255] },
+  // Curious — blue-violet (intrigued)
+  curious:    { pillH: 1.20, pillW: 1.04, rightPillH: 1.05, tilt: 0.12, spacing: 0.92, blinkMin: 4.5, blinkMax: 8.5, blinkScale: 0.90, breathRate: 0.44, breathDepth: 0.020, wobbleAmp: 1.20, trembleAmp: 0,   glowMult: 1.10, trackGain: 0.90, lookYBias: -0.04, saccadeAmt: 0.20, holdMin: 3,  holdMax: 6, body: [160,170,255], eye: [240,235,255] },
+  // Happy — warm gold/yellow
+  happy:      { pillH: 0.42, pillW: 1.22, tilt: -0.13,  spacing: 1.07, blinkMin: 2.8, blinkMax: 5.0, blinkScale: 1.10, breathRate: 0.45, breathDepth: 0.024, wobbleAmp: 1.25, trembleAmp: 0,   glowMult: 1.24, trackGain: 0.35, lookYBias: -0.05, saccadeAmt: 0.10, holdMin: 2.5,holdMax: 4, body: [255,210,90],  eye: [255,250,220] },
+  // Excited — hot pink/magenta
+  excited:    { pillH: 1.32, pillW: 1.12, tilt: 0.06,   spacing: 1.08, blinkMin: 1.4, blinkMax: 2.5, blinkScale: 0.70, breathRate: 0.90, breathDepth: 0.036, wobbleAmp: 2.20, trembleAmp: 0,   glowMult: 1.34, trackGain: 1.00, lookYBias: -0.02, saccadeAmt: 0.45, holdMin: 2,  holdMax: 4, body: [255,120,210], eye: [255,235,250] },
+  // Nervous — sickly pale green
+  nervous:    { pillH: 0.78, pillW: 0.78, tilt: 0.06,   spacing: 0.84, blinkMin: 0.4, blinkMax: 1.2, blinkScale: 0.65, breathRate: 0.95, breathDepth: 0.012, wobbleAmp: 0.55, trembleAmp: 1.2, glowMult: 0.85, trackGain: 1.15, lookYBias: 0.02,  saccadeAmt: 0.95, holdMin: 1.5,holdMax: 3.5, body: [140,240,180], eye: [235,255,240] },
+  // Focused — deep saturated blue
+  focused:    { pillH: 0.38, pillW: 1.32, tilt: 0,      spacing: 1.00, blinkMin: 7.0, blinkMax: 12.0,blinkScale: 0.85, breathRate: 0.26, breathDepth: 0.010, wobbleAmp: 0.42, trembleAmp: 0,   glowMult: 1.28, trackGain: 1.30, lookYBias: 0,     saccadeAmt: 0,    holdMin: 3,  holdMax: 7, body: [80,140,255],  eye: [220,235,255] },
+  // Sleepy — dim purple
+  sleepy:     { pillH: 0.34, pillW: 0.94, tilt: -0.10,  spacing: 1.00, blinkMin: 1.6, blinkMax: 3.0, blinkScale: 1.80, breathRate: 0.20, breathDepth: 0.028, wobbleAmp: 0.38, trembleAmp: 0,   glowMult: 0.62, trackGain: 0.20, lookYBias: 0.06,  saccadeAmt: 0.05, holdMin: 4,  holdMax: 9, body: [170,130,210], eye: [230,220,240] },
+  // Sleeping — very dim blue-grey
+  sleeping:   { pillH: 0.025,pillW: 1.00, tilt: 0,      spacing: 1.00, blinkMin: 999, blinkMax: 999, blinkScale: 1.0, breathRate: 0.13, breathDepth: 0.034, wobbleAmp: 0.18, trembleAmp: 0,   glowMult: 0.28, trackGain: 0,    lookYBias: 0.08,  saccadeAmt: 0,    holdMin: 999,holdMax: 999, body: [110,140,180], eye: [200,210,225] },
+  // Shocked — alarming red-orange
+  shocked:    { pillH: 1.62, pillW: 1.28, tilt: 0,      spacing: 1.16, blinkMin: 9.0, blinkMax: 16.0,blinkScale: 1.0, breathRate: 0.45, breathDepth: 0.014, wobbleAmp: 0.50, trembleAmp: 0,   glowMult: 1.55, trackGain: 0.20, lookYBias: -0.03, saccadeAmt: 0,    holdMin: 1,  holdMax: 2, body: [255,110,110], eye: [255,235,230] },
+  // Suspicious — amber/gold
+  suspicious: { pillH: 0.92, pillW: 1.00, rightPillH: 0.30, rightPillW: 0.95, tilt: 0.11, spacing: 0.93, blinkMin: 4.0, blinkMax: 9.0, blinkScale: 0.95, breathRate: 0.35, breathDepth: 0.014, wobbleAmp: 0.72, trembleAmp: 0, glowMult: 0.92, trackGain: 1.00, lookYBias: 0,     saccadeAmt: 0.05, holdMin: 2.5,holdMax: 5, body: [255,180,80],  eye: [255,245,220] },
 };
 
 // ─── Math helpers ─────────────────────────────────────────────────────────────
@@ -93,15 +94,25 @@ function getPullPoints(cx:number,cy:number,radius:number,time:number,N=48):{x:nu
 }
 
 // ─── Bubble rendering ─────────────────────────────────────────────────────────
-function drawBubble(ctx:CanvasRenderingContext2D,pts:{x:number;y:number}[],cx:number,cy:number,radius:number,glowMult=1.0){
+// Lighten an RGB triplet toward white by amount t ∈ [0,1]
+function lighten(c:[number,number,number], t:number):[number,number,number]{
+  return [c[0]+(255-c[0])*t, c[1]+(255-c[1])*t, c[2]+(255-c[2])*t];
+}
+function rgba(c:[number,number,number], a:number){return `rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`;}
+
+function drawBubble(ctx:CanvasRenderingContext2D,pts:{x:number;y:number}[],cx:number,cy:number,radius:number,glowMult:number, body:[number,number,number]){
   ctx.save();
   smoothPath(ctx,pts);ctx.clip();
   const box=radius*2.8;
   ctx.fillStyle="#000814";ctx.fillRect(cx-box,cy-box,box*2,box*2);
   const g=clamp(glowMult,0.12,2.0);
-  smoothPath(ctx,pts);ctx.shadowColor=`rgba(60,190,255,${g})`;ctx.shadowBlur=48;ctx.strokeStyle=`rgba(80,200,255,${0.15*g})`;ctx.lineWidth=28;ctx.stroke();
-  smoothPath(ctx,pts);ctx.shadowColor=`rgba(180,240,255,${0.95*g})`;ctx.shadowBlur=18;ctx.strokeStyle=`rgba(200,248,255,${0.55*g})`;ctx.lineWidth=7;ctx.stroke();
-  smoothPath(ctx,pts);ctx.shadowColor=`rgba(255,255,255,${0.6*g})`;ctx.shadowBlur=6;ctx.strokeStyle=`rgba(230,252,255,${0.80*g})`;ctx.lineWidth=2.5;ctx.stroke();
+  // Three-pass rim: outer glow → mid stroke → bright inner highlight
+  const cBase = body;                 // outer glow color
+  const cMid  = lighten(body, 0.45);  // mid stroke
+  const cHi   = lighten(body, 0.80);  // bright highlight stroke
+  smoothPath(ctx,pts);ctx.shadowColor=rgba(cBase, g);ctx.shadowBlur=48;ctx.strokeStyle=rgba(cBase, 0.18*g);ctx.lineWidth=28;ctx.stroke();
+  smoothPath(ctx,pts);ctx.shadowColor=rgba(cMid,  0.95*g);ctx.shadowBlur=18;ctx.strokeStyle=rgba(cMid, 0.55*g);ctx.lineWidth=7;ctx.stroke();
+  smoothPath(ctx,pts);ctx.shadowColor=rgba(cHi,   0.60*g);ctx.shadowBlur=6; ctx.strokeStyle=rgba(cHi,  0.85*g);ctx.lineWidth=2.5;ctx.stroke();
   ctx.shadowColor="transparent";ctx.shadowBlur=0;
   const off=radius*0.25;
   const hl=ctx.createRadialGradient(cx-off,cy-off*1.5,0,cx-off,cy-off,radius*0.55);
@@ -109,11 +120,11 @@ function drawBubble(ctx:CanvasRenderingContext2D,pts:{x:number;y:number}[],cx:nu
   ctx.fillStyle=hl;ctx.fillRect(cx-box,cy-box,box*2,box*2);
   ctx.restore();
   ctx.save();
-  smoothPath(ctx,pts);ctx.shadowColor=`rgba(60,180,255,${0.45*g})`;ctx.shadowBlur=22;ctx.strokeStyle=`rgba(100,210,255,${0.50*g})`;ctx.lineWidth=1.8;ctx.stroke();
+  smoothPath(ctx,pts);ctx.shadowColor=rgba(cBase, 0.45*g);ctx.shadowBlur=22;ctx.strokeStyle=rgba(cMid, 0.50*g);ctx.lineWidth=1.8;ctx.stroke();
   ctx.restore();
 }
 
-function drawStrand(ctx:CanvasRenderingContext2D,x1:number,y1:number,r1:number,x2:number,y2:number,r2:number){
+function drawStrand(ctx:CanvasRenderingContext2D,x1:number,y1:number,r1:number,x2:number,y2:number,r2:number, body:[number,number,number]){
   const d=dist(x1,y1,x2,y2),maxD=r1+r2*2.8;if(d>=maxD||r2<3)return;
   const t=clamp(1-(d-r1*0.15)/(maxD-r1*0.15),0,1);
   const w1=r1*0.48*t,w2=r2*0.55*t;
@@ -128,35 +139,37 @@ function drawStrand(ctx:CanvasRenderingContext2D,x1:number,y1:number,r1:number,x
   ctx.lineTo(e2x-Math.cos(perp)*w2,e2y-Math.sin(perp)*w2);
   ctx.bezierCurveTo(cp2x-Math.cos(perp)*w2*0.4,cp2y-Math.sin(perp)*w2*0.4,cp1x-Math.cos(perp)*w1*0.4,cp1y-Math.sin(perp)*w1*0.4,e1x-Math.cos(perp)*w1,e1y-Math.sin(perp)*w1);
   ctx.closePath();
+  const cMid=lighten(body,0.45);
   const grd=ctx.createLinearGradient(x1,y1,x2,y2);
-  grd.addColorStop(0,`rgba(60,190,255,${t*0.70})`);grd.addColorStop(0.5,`rgba(40,160,255,${t*0.45})`);grd.addColorStop(1,`rgba(60,190,255,${t*0.70})`);
-  ctx.fillStyle=grd;ctx.shadowColor="rgba(80,200,255,0.4)";ctx.shadowBlur=8;ctx.fill();ctx.restore();
+  grd.addColorStop(0,rgba(cMid,t*0.70));grd.addColorStop(0.5,rgba(body,t*0.50));grd.addColorStop(1,rgba(cMid,t*0.70));
+  ctx.fillStyle=grd;ctx.shadowColor=rgba(body,0.4);ctx.shadowBlur=8;ctx.fill();ctx.restore();
 }
 
 // ─── Eye drawing — true semicircular pill with smooth collapse ───────────────
-function drawPillEye(ctx:CanvasRenderingContext2D,ex:number,ey:number,pillW:number,pillH:number,tilt:number,glowMult:number){
+function drawPillEye(ctx:CanvasRenderingContext2D,ex:number,ey:number,pillW:number,pillH:number,tilt:number,glowMult:number, eye:[number,number,number]){
   ctx.save();
   ctx.translate(ex, ey);
   ctx.rotate(tilt);
 
   const pillR = pillW / 2;
   const halfH = pillH / 2;
+  const glowC = lighten(eye, 0.15);  // slightly desaturated glow halo
 
   if (pillH < 1.5) {
     ctx.beginPath();
     ctx.moveTo(-pillR * 1.55, 0);
     ctx.lineTo( pillR * 1.55, 0);
-    ctx.strokeStyle = "rgba(255,255,255,0.86)";
+    ctx.strokeStyle = rgba(eye, 0.86);
     ctx.lineWidth   = 1.6; ctx.lineCap = "round";
-    ctx.shadowColor = `rgba(200,240,255,${0.7 * glowMult})`;
+    ctx.shadowColor = rgba(glowC, 0.7 * glowMult);
     ctx.shadowBlur  = 6 * glowMult;
     ctx.stroke();
     ctx.restore(); return;
   }
 
-  ctx.shadowColor = `rgba(215, 248, 255, ${0.88 * glowMult})`;
+  ctx.shadowColor = rgba(glowC, 0.88 * glowMult);
   ctx.shadowBlur  = 14 * clamp(glowMult, 0.3, 1.9);
-  ctx.fillStyle   = "rgba(255, 255, 255, 0.97)";
+  ctx.fillStyle   = rgba(eye, 0.97);
 
   const buildPath = () => {
     ctx.beginPath();
@@ -274,6 +287,9 @@ export default function App(){
       wobbleAmp:1.0, trembleAmp:0,
       trackGain:0.55,
       lookYBias:0, saccadeAmt:0.55, blinkScale:1.0,
+      // Lerped colors (RGB) for body and eyes
+      bodyR:80, bodyG:200, bodyB:255,
+      eyeR:255, eyeG:255, eyeB:255,
       // Emotion entry pulse (decays from 1 → 0)
       entryPulse:0,
       // Blink
@@ -404,6 +420,16 @@ export default function App(){
       bs.lookYBias  = lerp(bs.lookYBias,  cfg.lookYBias,  el);
       bs.saccadeAmt = lerp(bs.saccadeAmt, cfg.saccadeAmt, el);
       bs.blinkScale = lerp(bs.blinkScale, cfg.blinkScale, el);
+      // Color lerp (slightly slower than physics so transitions read as a wash)
+      const cl = el * 0.7;
+      bs.bodyR = lerp(bs.bodyR, cfg.body[0], cl);
+      bs.bodyG = lerp(bs.bodyG, cfg.body[1], cl);
+      bs.bodyB = lerp(bs.bodyB, cfg.body[2], cl);
+      bs.eyeR  = lerp(bs.eyeR,  cfg.eye[0],  cl);
+      bs.eyeG  = lerp(bs.eyeG,  cfg.eye[1],  cl);
+      bs.eyeB  = lerp(bs.eyeB,  cfg.eye[2],  cl);
+      const bodyCol:[number,number,number] = [bs.bodyR, bs.bodyG, bs.bodyB];
+      const eyeCol :[number,number,number] = [bs.eyeR,  bs.eyeG,  bs.eyeB];
       bs.glowFlicker= 1 + Math.sin(time*0.65)*0.035 + Math.sin(time*1.42)*0.018;
       // Entry pulse adds a brief rim brighten
       const finalGlow = clamp(bs.glowMult * bs.glowFlicker * (1 + bs.entryPulse * 0.25), 0.12, 2.2);
@@ -594,10 +620,10 @@ export default function App(){
       if(pulling&&pullRadius>3){
         const pullPts=getPullPoints(pullX,pullY,pullRadius,time);
         if(dist(pullX,pullY,blobX,blobY)>BR*0.80+pullRadius*0.5)
-          drawStrand(ctx,vcx,vcy,BR,pullX,pullY,pullRadius);
-        drawBubble(ctx,pullPts,pullX,pullY,pullRadius,finalGlow);
+          drawStrand(ctx,vcx,vcy,BR,pullX,pullY,pullRadius,bodyCol);
+        drawBubble(ctx,pullPts,pullX,pullY,pullRadius,finalGlow,bodyCol);
       }
-      drawBubble(ctx,mainPts,vcx,vcy,BR,finalGlow);
+      drawBubble(ctx,mainPts,vcx,vcy,BR,finalGlow,bodyCol);
 
       // ── Eyes ────────────────────────────────────────────────────────────────
       const baseH = BR * 0.680;
@@ -617,8 +643,8 @@ export default function App(){
       const eRX = vcx + eyeSep + es.lookX;
       const eY  = vcy + eyeOffY + es.lookY;
 
-      drawPillEye(ctx, eLX, eY, lW, lH, -bs.tilt, finalGlow);
-      drawPillEye(ctx, eRX, eY, rW, rH,  bs.tilt, finalGlow);
+      drawPillEye(ctx, eLX, eY, lW, lH, -bs.tilt, finalGlow, eyeCol);
+      drawPillEye(ctx, eRX, eY, rW, rH,  bs.tilt, finalGlow, eyeCol);
 
       // ── Custom cursor (cyan glow dot) ────────────────────────────────────
       if (mouseX >= 0 && mouseY >= 0) {
