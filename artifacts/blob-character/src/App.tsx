@@ -216,8 +216,8 @@ function drawPillEyes(
 ) {
   const eyeOffY = -br * 0.13;
   const eyeSep = br * 0.295;
-  const pillW = br * 0.195;        // thick pill
-  const pillHMax = br * 0.360;     // tall when open
+  const pillW = br * 0.310;        // thick pill
+  const pillHMax = br * 0.680;     // tall when open
   const pillR = pillW / 2;         // radius for the semicircle ends
 
   // Ease blink so it snaps shut fast then opens gently
@@ -382,21 +382,17 @@ export default function App() {
       ctx.fillStyle = "#000";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      // Compute directional stretch toward pull point
-      let pullAngle = 0;
-      let pullStretch = 0;
-      if (pulling && pullRadius > 2) {
-        pullAngle = Math.atan2(pullY - blobY, pullX - blobX);
-        const pullDist = dist(pullX, pullY, blobX, blobY);
-        pullStretch = clamp(pullDist * 0.18, 0, BR * 0.38);
-      }
+      const mainPts = getBlobPoints(blobX, blobY, BR, jelloValue, jelloAngle, time);
 
-      const mainPts = getBlobPoints(blobX, blobY, BR, jelloValue, jelloAngle, time, pullAngle, pullStretch);
-
-      // Pull piece + strand (behind main blob)
+      // Pull piece — drawn BEHIND main blob so it fuses when overlapping,
+      // strand only appears once the sphere separates from the body
       if (pulling && pullRadius > 3) {
         const pullPts = getPullPoints(pullX, pullY, pullRadius, time);
-        drawStrand(ctx, blobX, blobY, BR, pullX, pullY, pullRadius);
+        const dToBlob = dist(pullX, pullY, blobX, blobY);
+        // Only draw strand when the two shapes are no longer overlapping
+        if (dToBlob > BR * 0.82 + pullRadius * 0.55) {
+          drawStrand(ctx, blobX, blobY, BR, pullX, pullY, pullRadius);
+        }
         drawBubble(ctx, pullPts, pullX, pullY, pullRadius);
       }
 
