@@ -40,7 +40,9 @@ function smoothPath(ctx: CanvasRenderingContext2D, pts: { x: number; y: number }
 function getBlobPoints(
   cx: number, cy: number, baseR: number,
   jelloValue: number, jelloAngle: number,
-  time: number, N = 64
+  time: number,
+  pullAngle = 0, pullStretch = 0, // directional pull deform
+  N = 64
 ): { x: number; y: number }[] {
   const gravSquash = 0.09;
   const weightShift = Math.sin(time * 0.20) * 6;
@@ -55,7 +57,9 @@ function getBlobPoints(
       Math.sin(a * 1 - time * 0.13) * weightShift +
       breathe;
     const jello = jelloValue * Math.cos(2 * (a - jelloAngle));
-    const r = baseR + wobble + jello;
+    // Directional stretch: bulge toward pull angle, pinch perpendicular
+    const pull = pullStretch * Math.max(0, Math.cos(a - pullAngle));
+    const r = baseR + wobble + jello + pull;
     return {
       x: cx + Math.cos(a) * r * (1 + gravSquash * 0.85),
       y: cy + Math.sin(a) * r * (1 - gravSquash * 0.50),
@@ -212,7 +216,7 @@ function drawPillEyes(
 ) {
   const eyeOffY = -br * 0.13;
   const eyeSep = br * 0.295;
-  const pillW = br * 0.130;        // narrow
+  const pillW = br * 0.195;        // thick pill
   const pillHMax = br * 0.360;     // tall when open
   const pillR = pillW / 2;         // radius for the semicircle ends
 
@@ -378,7 +382,16 @@ export default function App() {
       ctx.fillStyle = "#000";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      const mainPts = getBlobPoints(blobX, blobY, BR, jelloValue, jelloAngle, time);
+      // Compute directional stretch toward pull point
+      let pullAngle = 0;
+      let pullStretch = 0;
+      if (pulling && pullRadius > 2) {
+        pullAngle = Math.atan2(pullY - blobY, pullX - blobX);
+        const pullDist = dist(pullX, pullY, blobX, blobY);
+        pullStretch = clamp(pullDist * 0.18, 0, BR * 0.38);
+      }
+
+      const mainPts = getBlobPoints(blobX, blobY, BR, jelloValue, jelloAngle, time, pullAngle, pullStretch);
 
       // Pull piece + strand (behind main blob)
       if (pulling && pullRadius > 3) {
