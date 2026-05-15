@@ -13,35 +13,37 @@ interface EmotionDef {
   rightPillH?: number; rightPillW?: number;
   tilt: number; spacing: number;
   blinkMin: number; blinkMax: number;
+  blinkScale: number;          // multiplies blink phase durations (sleepy=heavy/slow, excited=snappy)
   breathRate: number; breathDepth: number;
   wobbleAmp: number; trembleAmp: number; glowMult: number;
-  // Eye tracking gain — how much each emotion's eyes follow cursor (0-1)
-  trackGain: number;
-  // Min hold time once entered, before brain can change again
+  trackGain: number;           // eye-tracking responsiveness 0-1
+  lookYBias: number;           // mood gaze offset (negative = look up, positive = down)
   holdMin: number; holdMax: number;
+  // Saccade behavior: 0 = locked-on, 1 = lots of darting
+  saccadeAmt: number;
 }
 
 const E: Record<Emotion, EmotionDef> = {
-  // Resting — eyes track cursor naturally, occasional micro-movements
-  idle:       { pillH: 1.00, pillW: 1.00, tilt: 0,      spacing: 1.00, blinkMin: 3.0, blinkMax: 5.5, breathRate: 0.35, breathDepth: 0.018, wobbleAmp: 1.00, trembleAmp: 0,   glowMult: 1.00, trackGain: 0.55, holdMin: 4,  holdMax: 9 },
-  // Cursor approaches gently → tilt head, eyes get a bit bigger
-  curious:    { pillH: 1.20, pillW: 1.04, rightPillH: 1.05, tilt: 0.12, spacing: 0.92, blinkMin: 4.5, blinkMax: 8.5, breathRate: 0.44, breathDepth: 0.020, wobbleAmp: 1.20, trembleAmp: 0,   glowMult: 1.10, trackGain: 0.85, holdMin: 3,  holdMax: 6 },
-  // Joy — heavy squint, eyes tilt outward
-  happy:      { pillH: 0.42, pillW: 1.22, tilt: -0.13,  spacing: 1.07, blinkMin: 2.8, blinkMax: 5.0, breathRate: 0.45, breathDepth: 0.024, wobbleAmp: 1.20, trembleAmp: 0,   glowMult: 1.22, trackGain: 0.30, holdMin: 2.5,holdMax: 4 },
-  // Bouncy energy — wide-eyed but not frozen, fast blinks, lots of wobble
-  excited:    { pillH: 1.32, pillW: 1.12, tilt: 0.06,   spacing: 1.08, blinkMin: 1.4, blinkMax: 2.5, breathRate: 0.85, breathDepth: 0.034, wobbleAmp: 1.85, trembleAmp: 0,   glowMult: 1.32, trackGain: 0.95, holdMin: 2,  holdMax: 4 },
-  // Anxious — small narrow eyes, tight spacing, trembles
-  nervous:    { pillH: 0.78, pillW: 0.78, tilt: 0.06,   spacing: 0.84, blinkMin: 0.4, blinkMax: 1.2, breathRate: 0.95, breathDepth: 0.012, wobbleAmp: 0.55, trembleAmp: 1.2, glowMult: 0.85, trackGain: 1.10, holdMin: 1.5,holdMax: 3.5 },
-  // Studying — flat wide slit, locked-on
-  focused:    { pillH: 0.38, pillW: 1.32, tilt: 0,      spacing: 1.00, blinkMin: 7.0, blinkMax: 12.0,breathRate: 0.26, breathDepth: 0.010, wobbleAmp: 0.42, trembleAmp: 0,   glowMult: 1.25, trackGain: 1.20, holdMin: 3,  holdMax: 7 },
-  // Drowsy — head-tilted, dim, slow
-  sleepy:     { pillH: 0.34, pillW: 0.94, tilt: -0.10,  spacing: 1.00, blinkMin: 1.6, blinkMax: 3.0, breathRate: 0.20, breathDepth: 0.028, wobbleAmp: 0.38, trembleAmp: 0,   glowMult: 0.62, trackGain: 0.20, holdMin: 4,  holdMax: 9 },
+  // Resting
+  idle:       { pillH: 1.00, pillW: 1.00, tilt: 0,      spacing: 1.00, blinkMin: 3.0, blinkMax: 5.5, blinkScale: 1.0, breathRate: 0.35, breathDepth: 0.018, wobbleAmp: 1.00, trembleAmp: 0,   glowMult: 1.00, trackGain: 0.60, lookYBias: 0,     saccadeAmt: 0.55, holdMin: 4,  holdMax: 9 },
+  // Cursor approaches → head-tilt asymmetry, eyes lift slightly (interested)
+  curious:    { pillH: 1.20, pillW: 1.04, rightPillH: 1.05, tilt: 0.12, spacing: 0.92, blinkMin: 4.5, blinkMax: 8.5, blinkScale: 0.90, breathRate: 0.44, breathDepth: 0.020, wobbleAmp: 1.20, trembleAmp: 0,   glowMult: 1.10, trackGain: 0.90, lookYBias: -0.04, saccadeAmt: 0.20, holdMin: 3,  holdMax: 6 },
+  // Joy — squint, gaze lifts, soft happy blinks
+  happy:      { pillH: 0.42, pillW: 1.22, tilt: -0.13,  spacing: 1.07, blinkMin: 2.8, blinkMax: 5.0, blinkScale: 1.10, breathRate: 0.45, breathDepth: 0.024, wobbleAmp: 1.25, trembleAmp: 0,   glowMult: 1.24, trackGain: 0.35, lookYBias: -0.05, saccadeAmt: 0.10, holdMin: 2.5,holdMax: 4 },
+  // Bouncy energy — wide-eyed, snappy blinks, lots of body wobble
+  excited:    { pillH: 1.32, pillW: 1.12, tilt: 0.06,   spacing: 1.08, blinkMin: 1.4, blinkMax: 2.5, blinkScale: 0.70, breathRate: 0.90, breathDepth: 0.036, wobbleAmp: 2.20, trembleAmp: 0,   glowMult: 1.34, trackGain: 1.00, lookYBias: -0.02, saccadeAmt: 0.45, holdMin: 2,  holdMax: 4 },
+  // Anxious — narrow shaky eyes, fast nervous blinks
+  nervous:    { pillH: 0.78, pillW: 0.78, tilt: 0.06,   spacing: 0.84, blinkMin: 0.4, blinkMax: 1.2, blinkScale: 0.65, breathRate: 0.95, breathDepth: 0.012, wobbleAmp: 0.55, trembleAmp: 1.2, glowMult: 0.85, trackGain: 1.15, lookYBias: 0.02,  saccadeAmt: 0.95, holdMin: 1.5,holdMax: 3.5 },
+  // Studying — flat slit, locked on cursor, no saccades
+  focused:    { pillH: 0.38, pillW: 1.32, tilt: 0,      spacing: 1.00, blinkMin: 7.0, blinkMax: 12.0,blinkScale: 0.85, breathRate: 0.26, breathDepth: 0.010, wobbleAmp: 0.42, trembleAmp: 0,   glowMult: 1.28, trackGain: 1.30, lookYBias: 0,     saccadeAmt: 0,    holdMin: 3,  holdMax: 7 },
+  // Drowsy — heavy slow blinks, gaze drops, head tilts
+  sleepy:     { pillH: 0.34, pillW: 0.94, tilt: -0.10,  spacing: 1.00, blinkMin: 1.6, blinkMax: 3.0, blinkScale: 1.80, breathRate: 0.20, breathDepth: 0.028, wobbleAmp: 0.38, trembleAmp: 0,   glowMult: 0.62, trackGain: 0.20, lookYBias: 0.06,  saccadeAmt: 0.05, holdMin: 4,  holdMax: 9 },
   // Asleep — line, no tracking
-  sleeping:   { pillH: 0.025,pillW: 1.00, tilt: 0,      spacing: 1.00, blinkMin: 999, blinkMax: 999, breathRate: 0.13, breathDepth: 0.034, wobbleAmp: 0.18, trembleAmp: 0,   glowMult: 0.28, trackGain: 0,    holdMin: 999,holdMax: 999 },
-  // Startled — frozen wide, no movement, no blink
-  shocked:    { pillH: 1.62, pillW: 1.28, tilt: 0,      spacing: 1.16, blinkMin: 9.0, blinkMax: 16.0,breathRate: 1.05, breathDepth: 0.040, wobbleAmp: 2.40, trembleAmp: 0,   glowMult: 1.50, trackGain: 0.10, holdMin: 1,  holdMax: 2 },
-  // Wink-style asymmetry — one eye nearly closed
-  suspicious: { pillH: 0.92, pillW: 1.00, rightPillH: 0.30, rightPillW: 0.95, tilt: 0.11, spacing: 0.93, blinkMin: 4.0, blinkMax: 9.0, breathRate: 0.35, breathDepth: 0.014, wobbleAmp: 0.72, trembleAmp: 0, glowMult: 0.92, trackGain: 1.00, holdMin: 2.5,holdMax: 5 },
+  sleeping:   { pillH: 0.025,pillW: 1.00, tilt: 0,      spacing: 1.00, blinkMin: 999, blinkMax: 999, blinkScale: 1.0, breathRate: 0.13, breathDepth: 0.034, wobbleAmp: 0.18, trembleAmp: 0,   glowMult: 0.28, trackGain: 0,    lookYBias: 0.08,  saccadeAmt: 0,    holdMin: 999,holdMax: 999 },
+  // Startled — frozen wide, body briefly compressed (NOT bouncy), no blink
+  shocked:    { pillH: 1.62, pillW: 1.28, tilt: 0,      spacing: 1.16, blinkMin: 9.0, blinkMax: 16.0,blinkScale: 1.0, breathRate: 0.45, breathDepth: 0.014, wobbleAmp: 0.50, trembleAmp: 0,   glowMult: 1.55, trackGain: 0.20, lookYBias: -0.03, saccadeAmt: 0,    holdMin: 1,  holdMax: 2 },
+  // Wink-style asymmetry — one eye nearly closed, tilted gaze
+  suspicious: { pillH: 0.92, pillW: 1.00, rightPillH: 0.30, rightPillW: 0.95, tilt: 0.11, spacing: 0.93, blinkMin: 4.0, blinkMax: 9.0, blinkScale: 0.95, breathRate: 0.35, breathDepth: 0.014, wobbleAmp: 0.72, trembleAmp: 0, glowMult: 0.92, trackGain: 1.00, lookYBias: 0,     saccadeAmt: 0.05, holdMin: 2.5,holdMax: 5 },
 };
 
 // ─── Math helpers ─────────────────────────────────────────────────────────────
@@ -271,6 +273,9 @@ export default function App(){
       breathRate:0.35, breathDepth:0.018,
       wobbleAmp:1.0, trembleAmp:0,
       trackGain:0.55,
+      lookYBias:0, saccadeAmt:0.55, blinkScale:1.0,
+      // Emotion entry pulse (decays from 1 → 0)
+      entryPulse:0,
       // Blink
       blinkPhase:0, blinkPT:0,
       blinkTimer:rand(2,4),
@@ -311,6 +316,7 @@ export default function App(){
       const cfg=E[e];
       bs.emotionHold = hold ?? rand(cfg.holdMin, cfg.holdMax);
       bs.emotionTimer = bs.emotionHold + rand(2, 5);
+      bs.entryPulse = 1.0;  // brief glow flash + extra-fast lerp on transition
       if(e!=="sleeping") bs.blinkTimer=rand(cfg.blinkMin*0.8, cfg.blinkMax);
     };
 
@@ -372,8 +378,12 @@ export default function App(){
       const jitterIn = clamp((bs.cursorVel - 800) / 2000, 0, 1);
       bs.jitterScore = bs.jitterScore * 0.94 + jitterIn * 0.06 * 8;
 
+      // ── Emotion entry pulse (boost lerp + glow briefly on transition) ──────
+      bs.entryPulse = Math.max(0, bs.entryPulse - dt * 2.5);
+      const entryBoost = 1 + bs.entryPulse * 1.6;  // up to 2.6× lerp speed at fresh entry
+
       // ── Lerp body & eye dimensions ──────────────────────────────────────────
-      const el = dt * 2.6;
+      const el = dt * 2.6 * entryBoost;
       const tgtLH = cfg.pillH;
       const tgtRH = cfg.rightPillH ?? cfg.pillH;
       const tgtLW = cfg.pillW;
@@ -391,38 +401,45 @@ export default function App(){
       bs.trembleAmp = lerp(bs.trembleAmp, cfg.trembleAmp, el*3);
       bs.glowMult   = lerp(bs.glowMult,   cfg.glowMult,   el);
       bs.trackGain  = lerp(bs.trackGain,  cfg.trackGain,  el);
+      bs.lookYBias  = lerp(bs.lookYBias,  cfg.lookYBias,  el);
+      bs.saccadeAmt = lerp(bs.saccadeAmt, cfg.saccadeAmt, el);
+      bs.blinkScale = lerp(bs.blinkScale, cfg.blinkScale, el);
       bs.glowFlicker= 1 + Math.sin(time*0.65)*0.035 + Math.sin(time*1.42)*0.018;
-      const finalGlow = clamp(bs.glowMult * bs.glowFlicker, 0.12, 2.0);
+      // Entry pulse adds a brief rim brighten
+      const finalGlow = clamp(bs.glowMult * bs.glowFlicker * (1 + bs.entryPulse * 0.25), 0.12, 2.2);
 
       // ── Startle: sudden cursor movement spike ───────────────────────────────
       const startleTrig = clamp((bs.cursorVel - 1500) / 2500, 0, 1);
       es.startleAdd = Math.max(es.startleAdd * Math.pow(0.04, dt), startleTrig * 0.35);
 
       // ── Eye look-target: cursor offset (within blob radius), clamped ────────
-      const lookMaxX = BR * 0.10;
-      const lookMaxY = BR * 0.06;
-      const lookGain = bs.cursorFollow && bs.emotion!=="sleeping" && bs.emotion!=="sleepy"
+      const lookMaxX = BR * 0.11;
+      const lookMaxY = BR * 0.07;
+      const lookGain = bs.cursorFollow && bs.emotion!=="sleeping"
         ? bs.trackGain : 0;
-      const lookTgtX = clamp(cdx0 * 0.04, -lookMaxX, lookMaxX) * lookGain;
-      const lookTgtY = clamp(cdy0 * 0.025, -lookMaxY, lookMaxY) * lookGain;
+      const lookTgtX = clamp(cdx0 * 0.045, -lookMaxX, lookMaxX) * lookGain;
+      const lookTgtY = clamp(cdy0 * 0.028, -lookMaxY, lookMaxY) * lookGain;
+      // Mood gaze offset (eyes look up when happy, down when sleepy, etc.)
+      const moodOffsetY = bs.lookYBias * BR;
 
-      // Add micro-saccade drift when looking around
-      es.saccTimer -= dt;
+      // Saccade timer rate scaled by emotion (nervous = darty, focused = none)
+      es.saccTimer -= dt * (0.5 + bs.saccadeAmt * 1.2);
       if (es.saccTimer <= 0) {
-        es.saccTimer = rand(0.6, 1.8);
-        if (bs.attentionMode === "lookingAround" && bs.emotion !== "sleeping") {
-          es.saccX = rand(-1, 1) * BR * 0.08;
-          es.saccY = rand(-1, 1) * BR * 0.04;
+        es.saccTimer = rand(0.5, 1.6);
+        if (bs.saccadeAmt > 0.05 && bs.emotion !== "sleeping") {
+          es.saccX = rand(-1, 1) * BR * 0.08 * bs.saccadeAmt;
+          es.saccY = rand(-1, 1) * BR * 0.04 * bs.saccadeAmt;
         } else {
-          es.saccX *= 0.4; es.saccY *= 0.4;
+          es.saccX *= 0.3; es.saccY *= 0.3;
         }
       }
-      const sacBlend = bs.attentionMode === "lookingAround" ? 0.55 : 0.0;
 
-      es.tgtLookX = lookTgtX + es.saccX * sacBlend;
-      es.tgtLookY = lookTgtY + es.saccY * sacBlend;
-      es.lookX = lerp(es.lookX, es.tgtLookX, dt * 6);
-      es.lookY = lerp(es.lookY, es.tgtLookY, dt * 6);
+      es.tgtLookX = lookTgtX + es.saccX;
+      es.tgtLookY = lookTgtY + es.saccY + moodOffsetY;
+      // Faster eye lerp (more responsive feel) — boosted on emotion entry
+      const eyeLerpRate = dt * (8 + bs.entryPulse * 8);
+      es.lookX = lerp(es.lookX, es.tgtLookX, Math.min(1, eyeLerpRate));
+      es.lookY = lerp(es.lookY, es.tgtLookY, Math.min(1, eyeLerpRate));
 
       // ── Blink scheduler ─────────────────────────────────────────────────────
       bs.blinkTimer -= dt;
@@ -432,19 +449,22 @@ export default function App(){
         bs.blinkTimer = rand(cfg.blinkMin, cfg.blinkMax);
       }
 
-      // ── Blink state machine ─────────────────────────────────────────────────
+      // ── Blink state machine (durations scaled per emotion) ──────────────────
+      const bsCl = BLINK_CLOSE * bs.blinkScale;
+      const bsHd = BLINK_HOLD  * bs.blinkScale;
+      const bsOp = BLINK_OPEN  * bs.blinkScale;
       let blinkAmt = 0;
       if (bs.blinkPhase > 0) {
         bs.blinkPT += dt;
         if (bs.blinkPhase === 1) {
-          const t = Math.min(1, bs.blinkPT / BLINK_CLOSE);
+          const t = Math.min(1, bs.blinkPT / bsCl);
           blinkAmt = easeInOut(t);
           if (t >= 1) { bs.blinkPhase = 2; bs.blinkPT = 0; }
         } else if (bs.blinkPhase === 2) {
           blinkAmt = 1;
-          if (bs.blinkPT >= BLINK_HOLD) { bs.blinkPhase = 3; bs.blinkPT = 0; }
+          if (bs.blinkPT >= bsHd) { bs.blinkPhase = 3; bs.blinkPT = 0; }
         } else {
-          const t = Math.min(1, bs.blinkPT / BLINK_OPEN);
+          const t = Math.min(1, bs.blinkPT / bsOp);
           blinkAmt = 1 - easeInOut(t);
           if (t >= 1) {
             bs.blinkPhase = 0; bs.blinkPT = 0; blinkAmt = 0;
@@ -599,6 +619,27 @@ export default function App(){
 
       drawPillEye(ctx, eLX, eY, lW, lH, -bs.tilt, finalGlow);
       drawPillEye(ctx, eRX, eY, rW, rH,  bs.tilt, finalGlow);
+
+      // ── Custom cursor (cyan glow dot) ────────────────────────────────────
+      if (mouseX >= 0 && mouseY >= 0) {
+        const cursorScale = 1 + clamp(bs.cursorVel / 2500, 0, 0.6);  // grows with speed
+        const cR = 5.5 * cursorScale;
+        ctx.save();
+        ctx.shadowColor = "rgba(140, 220, 255, 0.95)";
+        ctx.shadowBlur  = 18;
+        ctx.fillStyle   = "rgba(220, 245, 255, 0.95)";
+        ctx.beginPath();
+        ctx.arc(mouseX, mouseY, cR, 0, Math.PI * 2);
+        ctx.fill();
+        // Outer ring
+        ctx.shadowBlur = 8;
+        ctx.strokeStyle = "rgba(120, 200, 255, 0.55)";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(mouseX, mouseY, cR + 6, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
 
       // Debug update
       bs.debugTimer-=dt;
