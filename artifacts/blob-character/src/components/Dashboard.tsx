@@ -1,5 +1,6 @@
 import App from "../App";
 import BackgroundCanvas from "./BackgroundCanvas";
+import CursorOverlay from "./CursorOverlay";
 import { LeftPanels } from "./StatPanels";
 import RightPanels from "./ActivityFeed";
 
@@ -16,6 +17,7 @@ export default function Dashboard() {
       </div>
       <LeftPanels />
       <RightPanels />
+      <CursorOverlay />
 
       {/* Top center title strip */}
       <div style={{

@@ -256,11 +256,14 @@ export default function App(){
     const ctx=canvas.getContext("2d")!;
     let animId:number;
 
-    const resize=()=>{canvas.width=window.innerWidth;canvas.height=window.innerHeight;};
+    let blobX=0,blobY=0;
+    const resize=()=>{
+      canvas.width=window.innerWidth;canvas.height=window.innerHeight;
+      blobX=canvas.width/2;blobY=canvas.height/2;
+    };
     resize();window.addEventListener("resize",resize);
 
     const getBR=()=>Math.min(canvas.width,canvas.height)*0.19;
-    const blobX=canvas.width/2,blobY=canvas.height/2;
 
     // ── Smoothed eye state ──────────────────────────────────────────────────────
     const es={
