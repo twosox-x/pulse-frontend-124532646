@@ -655,9 +655,9 @@ export default function App(){
       // Mirror about shadowY: translate(0, 2*shadowY); scale(1, -1)
       ctx.translate(0, shadowY * 2);
       ctx.scale(1, -1);
-      ctx.globalAlpha = 0.32;
+      ctx.globalAlpha = 0.42;
       // Blur the reflection — wet-floor look. filter is cheap on a small region.
-      ctx.filter = "blur(5px)";
+      ctx.filter = "blur(14px)";
       drawBubble(ctx, mainPts, vcx, vcy, BR, finalGlow * 0.55, bodyCol);
       drawPillEye(ctx, eLX, eY, lW, lH, -bs.tilt, finalGlow * 0.4, eyeCol);
       drawPillEye(ctx, eRX, eY, rW, rH,  bs.tilt, finalGlow * 0.4, eyeCol);
