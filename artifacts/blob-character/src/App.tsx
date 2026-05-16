@@ -645,33 +645,52 @@ export default function App(){
       const shadowY = vcy + BR * 1.05;
 
       // ── Floor reflection (drawn UNDER the shadow so the seam is hidden) ──
-      // Mirror the blob + eyes about the floor line, fade out toward the bottom.
-      ctx.save();
-      // Clip to a band below the floor
-      const reflBandH = BR * 1.6;
-      ctx.beginPath();
-      ctx.rect(0, shadowY, canvas.width, reflBandH);
-      ctx.clip();
-      // Mirror about shadowY: translate(0, 2*shadowY); scale(1, -1)
-      ctx.translate(0, shadowY * 2);
-      ctx.scale(1, -1);
-      ctx.globalAlpha = 0.55;
-      // Blur the reflection — wet-floor look.
-      ctx.filter = "blur(50px)";
-      drawBubble(ctx, mainPts, vcx, vcy, BR, finalGlow * 0.55, bodyCol);
-      drawPillEye(ctx, eLX, eY, lW, lH, -bs.tilt, finalGlow * 0.4, eyeCol);
-      drawPillEye(ctx, eRX, eY, rW, rH,  bs.tilt, finalGlow * 0.4, eyeCol);
-      ctx.filter = "none";
-      ctx.restore();
-      // Fade the reflection toward the bottom with destination-out
-      ctx.save();
-      const reflFade = ctx.createLinearGradient(0, shadowY, 0, shadowY + reflBandH);
-      reflFade.addColorStop(0, "rgba(0,0,0,0.55)"); // start partly faded near floor
-      reflFade.addColorStop(1, "rgba(0,0,0,1)");
-      ctx.globalCompositeOperation = "destination-out";
-      ctx.fillStyle = reflFade;
-      ctx.fillRect(0, shadowY, canvas.width, reflBandH);
-      ctx.restore();
+      // Render mirrored blob+eyes into an offscreen canvas at full intensity,
+      // then composite back with a heavy blur. Doing it offscreen preserves
+      // brightness through the blur (otherwise large radii dilute it to nothing).
+      const reflBandH = BR * 1.8;
+      const reflPad   = BR * 2.4;            // horizontal padding for blur spread
+      const reflW = Math.min(canvas.width, Math.max(64, Math.ceil(reflPad * 2)));
+      const reflH = Math.max(64, Math.ceil(reflBandH));
+      const reflLeft = Math.max(0, Math.floor(vcx - reflW / 2));
+      const off = document.createElement("canvas");
+      off.width = reflW;
+      off.height = reflH;
+      const octx = off.getContext("2d");
+      if (octx) {
+        // Map main-canvas coords (vcx, vcy) into offscreen coords with mirror about shadowY.
+        // World point (x, y) → offscreen point (x - reflLeft, (2*shadowY - y) - shadowY) = (x - reflLeft, shadowY - y)
+        // Easier: translate so that y=shadowY maps to offscreen y=0, then scale(1,-1), then translate(-reflLeft, -shadowY).
+        octx.translate(-reflLeft, 0);
+        octx.translate(0, 0);
+        octx.scale(1, -1);
+        octx.translate(0, -shadowY * 2 + shadowY); // = -shadowY
+        // Draw at full alpha + full glow so there's enough light to survive a 50px blur
+        drawBubble(octx, mainPts, vcx, vcy, BR, finalGlow, bodyCol);
+        drawPillEye(octx, eLX, eY, lW, lH, -bs.tilt, finalGlow, eyeCol);
+        drawPillEye(octx, eRX, eY, rW, rH,  bs.tilt, finalGlow, eyeCol);
+
+        ctx.save();
+        // Clip to a band below the floor so the blurred reflection can't bleed upward
+        ctx.beginPath();
+        ctx.rect(0, shadowY, canvas.width, reflBandH);
+        ctx.clip();
+        ctx.filter = "blur(50px)";
+        ctx.globalAlpha = 0.85;
+        // Stack the draw twice — adds brightness back after blur diffusion
+        ctx.drawImage(off, reflLeft, shadowY);
+        ctx.drawImage(off, reflLeft, shadowY);
+        ctx.filter = "none";
+        ctx.globalAlpha = 1;
+        // Fade the reflection toward the bottom with destination-out
+        const reflFade = ctx.createLinearGradient(0, shadowY, 0, shadowY + reflBandH);
+        reflFade.addColorStop(0, "rgba(0,0,0,0.35)");
+        reflFade.addColorStop(1, "rgba(0,0,0,1)");
+        ctx.globalCompositeOperation = "destination-out";
+        ctx.fillStyle = reflFade;
+        ctx.fillRect(0, shadowY, canvas.width, reflBandH);
+        ctx.restore();
+      }
 
       // Big soft ambient (colored by current body color)
       const ambR = BR * 1.95 * breathSquash * emoExpand;
