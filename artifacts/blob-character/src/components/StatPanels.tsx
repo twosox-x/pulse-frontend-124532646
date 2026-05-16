@@ -77,19 +77,22 @@ function Waveform() {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const c = ref.current!; const ctx = c.getContext("2d")!;
-    const W = 168, H = 36;
+    const W = 168, H = 52;
     c.width = W * 2; c.height = H * 2;
     c.style.width = W + "px"; c.style.height = H + "px";
     ctx.scale(2, 2);
     let raf = 0; const buf: number[] = new Array(W).fill(H / 2);
     let t = 0, last = performance.now();
+    const maxAmp = H / 2 - 2; // keep the trace inside the card
     const loop = () => {
       const now = performance.now();
       const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
       // Sample blob heart
       const heart = Math.sin(blobLive.breathPhase) * 0.5 + 0.5;
       const spike = Math.exp(-Math.pow((heart - 0.95) * 12, 2)) * 1.2;
-      const v = (heart - 0.5) * 12 + spike * 22;
+      let v = (heart - 0.5) * 12 + spike * 22;
+      if (v >  maxAmp) v =  maxAmp;
+      if (v < -maxAmp) v = -maxAmp;
       buf.push(H / 2 - v); buf.shift();
       ctx.clearRect(0, 0, W, H);
       const col = `rgb(${blobLive.bodyR | 0}, ${blobLive.bodyG | 0}, ${blobLive.bodyB | 0})`;
