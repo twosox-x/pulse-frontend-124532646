@@ -621,8 +621,21 @@ export default function App(){
       const vcx=blobX+bs.leanX,vcy=blobY+bs.leanY;
       const mainPts=getBlobPoints(vcx,vcy,BR,jelloValue,jelloAngle,time,pullAngle,pullStretch,bs.wobbleAmp,bs.trembleAmp,extraBreath);
 
-      // ── Floor shadow (ambient + contact) — drawn BEFORE blob ─────────────
-      // Reacts to breath (squash/stretch) and emotion (excited expands, focused tightens).
+      // ── Eye positions (computed early so reflection can mirror them) ─────
+      const baseH = BR * 0.680;
+      const baseW = BR * 0.310;
+      const eyeOffY = -BR * 0.13;
+      const eyeSep  = BR * 0.295 * bs.spacing;
+      const blinkScaleEye = 1 - blinkAmt;
+      const startleMul = 1 + es.startleAdd;
+      const lH = baseH * es.lPillH * blinkScaleEye * startleMul;
+      const rH = baseH * es.rPillH * blinkScaleEye * startleMul;
+      const lW = baseW * es.lPillW;
+      const rW = baseW * es.rPillW;
+      const eLX = vcx - eyeSep + es.lookX;
+      const eRX = vcx + eyeSep + es.lookX;
+      const eY  = vcy + eyeOffY + es.lookY;
+
       const breathSquash = 1 + Math.sin(breathPhase) * 0.05;
       const emoExpand =
         bs.emotion === "excited" ? 1.20 :
@@ -630,6 +643,33 @@ export default function App(){
         bs.emotion === "focused" ? 0.85 :
         bs.emotion === "sleeping" ? 0.70 : 1.0;
       const shadowY = vcy + BR * 1.05;
+
+      // ── Floor reflection (drawn UNDER the shadow so the seam is hidden) ──
+      // Mirror the blob + eyes about the floor line, fade out toward the bottom.
+      ctx.save();
+      // Clip to a band below the floor
+      const reflBandH = BR * 1.6;
+      ctx.beginPath();
+      ctx.rect(0, shadowY, canvas.width, reflBandH);
+      ctx.clip();
+      // Mirror about shadowY: translate(0, 2*shadowY); scale(1, -1)
+      ctx.translate(0, shadowY * 2);
+      ctx.scale(1, -1);
+      ctx.globalAlpha = 0.28;
+      drawBubble(ctx, mainPts, vcx, vcy, BR, finalGlow * 0.55, bodyCol);
+      drawPillEye(ctx, eLX, eY, lW, lH, -bs.tilt, finalGlow * 0.4, eyeCol);
+      drawPillEye(ctx, eRX, eY, rW, rH,  bs.tilt, finalGlow * 0.4, eyeCol);
+      ctx.restore();
+      // Fade the reflection toward the bottom with destination-out
+      ctx.save();
+      const reflFade = ctx.createLinearGradient(0, shadowY, 0, shadowY + reflBandH);
+      reflFade.addColorStop(0, "rgba(0,0,0,0.55)"); // start partly faded near floor
+      reflFade.addColorStop(1, "rgba(0,0,0,1)");
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.fillStyle = reflFade;
+      ctx.fillRect(0, shadowY, canvas.width, reflBandH);
+      ctx.restore();
+
       // Big soft ambient (colored by current body color)
       const ambR = BR * 1.95 * breathSquash * emoExpand;
       const ambH = BR * 0.36 * breathSquash * emoExpand;
@@ -670,24 +710,7 @@ export default function App(){
       blobLive.cursorX = mouseX; blobLive.cursorY = mouseY;
       blobLive.cursorVel = bs.cursorVel;
 
-      // ── Eyes ────────────────────────────────────────────────────────────────
-      const baseH = BR * 0.680;
-      const baseW = BR * 0.310;
-      const eyeOffY = -BR * 0.13;
-      const eyeSep  = BR * 0.295 * bs.spacing;
-
-      // Apply blink + startle to height
-      const blinkScale = 1 - blinkAmt;
-      const startleMul = 1 + es.startleAdd;
-      const lH = baseH * es.lPillH * blinkScale * startleMul;
-      const rH = baseH * es.rPillH * blinkScale * startleMul;
-      const lW = baseW * es.lPillW;
-      const rW = baseW * es.rPillW;
-
-      const eLX = vcx - eyeSep + es.lookX;
-      const eRX = vcx + eyeSep + es.lookX;
-      const eY  = vcy + eyeOffY + es.lookY;
-
+      // ── Eyes (positions computed earlier, see top of render block) ─────────
       drawPillEye(ctx, eLX, eY, lW, lH, -bs.tilt, finalGlow, eyeCol);
       drawPillEye(ctx, eRX, eY, rW, rH,  bs.tilt, finalGlow, eyeCol);
 
