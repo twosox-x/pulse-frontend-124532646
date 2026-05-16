@@ -1,0 +1,332 @@
+Build a premium cinematic dashboard environment around the existing Pulse Entity character.
+
+CRITICAL:
+Do NOT redesign or rewrite the blob character system.
+Do NOT rebuild the character.
+Do NOT replace the canvas system.
+Do NOT touch the existing physics/emotion architecture unless necessary.
+
+The blob character is already correct.
+
+The goal now is:
+Build a world/environment/UI around him.
+
+The dashboard should feel like:
+- a futuristic reactor chamber
+- an AI containment room
+- a cyberpunk medical monitoring system
+- a premium trading terminal
+- a living financial organism control center
+
+The Pulse Entity is the CENTERPIECE of the entire dashboard.
+
+Everything in the UI should visually support him.
+
+==================================================
+VERY IMPORTANT DESIGN RULES
+==================================================
+
+The UI must feel:
+- premium
+- cinematic
+- atmospheric
+- minimal
+- techy
+- reactive
+- alive
+
+NOT:
+- cluttered
+- crypto casino
+- generic dashboard
+- gamer HUD spam
+- childish sci-fi
+
+Negative space is important.
+
+The blob must remain the visual focus.
+
+==================================================
+1. NEW PAGE LAYOUT
+==================================================
+
+Create a fullscreen dashboard layout.
+
+Structure:
+
+--------------------------------------------------
+CENTER
+--------------------------------------------------
+
+The blob sits in the center of the screen inside a reactor chamber.
+
+Behind him:
+- circular reactor rings
+- subtle animated radial graphics
+- faint rotating technical lines
+- depth layers
+- soft volumetric glow
+
+He should feel contained inside a technological core.
+
+The blob area should occupy ~45–55% of the screen visually.
+
+--------------------------------------------------
+LEFT SIDE
+--------------------------------------------------
+
+Left side contains:
+- Market Cap
+- Heart Rate
+- Tier
+- Treasury Status
+- small live indicators
+
+Design:
+- floating glass panels
+- subtle transparency
+- soft borders
+- cyan/magenta accents
+- smooth hover animations
+
+--------------------------------------------------
+RIGHT SIDE
+--------------------------------------------------
+
+Right side contains:
+- Live activity feed
+- recent reactions/events
+- system logs
+- emotional state
+- status messages
+
+These should feel like:
+AI terminal telemetry.
+
+==================================================
+2. THE BLOB MUST FEEL 3D
+==================================================
+
+Improve the PRESENTATION of the blob WITHOUT changing the blob system itself.
+
+Add:
+
+- stronger rim lighting
+- layered glow passes
+- soft inner gradients
+- subtle reflected light
+- subtle moving specular highlights
+- ambient light shifting
+- shadow beneath the blob
+- contact shadow directly underneath
+- larger soft ambient shadow around it
+
+The shadow is VERY important.
+
+The blob should appear to FLOAT slightly above the surface.
+
+The shadow should:
+- softly deform with the blob
+- react to breathing
+- squash/stretch subtly
+- become larger during excited states
+- tighten during focused states
+
+The blob should feel:
+- volumetric
+- heavy
+- soft
+- tangible
+
+==================================================
+3. BACKGROUND ENVIRONMENT
+==================================================
+
+The background is EXTREMELY important.
+
+Right now it is too empty.
+
+Create a layered animated background that feels:
+- futuristic
+- premium
+- technical
+- atmospheric
+
+DO NOT use generic starfields or random particles everywhere.
+
+Use multiple subtle layers:
+
+--------------------------------------------------
+LAYER 1 — VOID
+--------------------------------------------------
+
+Deep dark gradient:
+#05060A
+#0A0A0F
+#10131A
+
+Very soft vignetting.
+
+--------------------------------------------------
+LAYER 2 — PARTICLE FIELD
+--------------------------------------------------
+
+Add subtle floating particles:
+- tiny cyan dust
+- slow drifting movement
+- depth parallax
+- varying opacity
+- very sparse
+
+Particles should feel:
+electrical / atmospheric,
+NOT magical.
+
+--------------------------------------------------
+LAYER 3 — REACTOR GRID
+--------------------------------------------------
+
+Very faint:
+- circular reactor rings
+- hex patterns
+- scanning lines
+- HUD arcs
+- rotating technical geometry
+
+Opacity VERY LOW.
+
+Almost subconscious.
+
+Slow movement only.
+
+--------------------------------------------------
+LAYER 4 — ENERGY WAVES
+--------------------------------------------------
+
+Very soft animated radial energy waves behind the blob.
+
+Like:
+- heartbeat pulses
+- pressure waves
+- reactor emissions
+
+Should react subtly to blob emotions.
+
+==================================================
+4. CAMERA DEPTH / PARALLAX
+==================================================
+
+Add subtle parallax.
+
+Mouse movement should slightly affect:
+- background depth layers
+- reactor rings
+- glow positioning
+- UI panel offsets
+
+VERY subtle.
+Do NOT make it feel gimmicky.
+
+==================================================
+5. PREMIUM UI STYLE
+==================================================
+
+All panels/cards should use:
+
+- translucent dark surfaces
+- subtle gradients
+- thin cyan borders
+- soft inner glow
+- soft outer glow
+- rounded corners
+- blur backdrop
+- premium spacing
+
+Typography:
+- Space Grotesk
+- Inter
+- JetBrains Mono
+
+Animations:
+- smooth
+- weighted
+- no harsh snapping
+
+Hover states:
+- soft illumination
+- border intensification
+- slight lift
+
+==================================================
+6. LIVE HEARTBEAT FEEL
+==================================================
+
+The entire dashboard should subtly feel alive.
+
+Examples:
+- faint pulse synchronized to blob breathing
+- background glow subtly fluctuates
+- reactor rings pulse slightly
+- UI glow intensity subtly breathes
+- activity feed softly flickers in
+
+Everything should feel connected to the Pulse Entity.
+
+==================================================
+7. SYSTEM UI DETAILS
+==================================================
+
+Add tiny atmospheric details:
+- tiny status LEDs
+- subtle scanlines
+- moving waveform accents
+- soft diagnostic bars
+- blinking LIVE indicators
+- tiny animated separators
+
+But:
+KEEP IT MINIMAL.
+
+==================================================
+8. RESPONSIVENESS
+==================================================
+
+Desktop first.
+
+But ensure:
+- blob remains center focus on mobile
+- side panels collapse elegantly
+- no clutter on smaller screens
+- preserve cinematic feel
+
+==================================================
+9. PERFORMANCE
+==================================================
+
+VERY important.
+
+Do NOT destroy FPS.
+
+Requirements:
+- maintain smooth 60fps
+- avoid excessive particles
+- avoid expensive filters everywhere
+- no React rerender spam
+- use RAF loops carefully
+- keep heavy animation on canvas where possible
+
+==================================================
+10. FINAL FEELING
+==================================================
+
+The final experience should feel like:
+
+You opened a classified reactor monitoring system…
+
+…and discovered a living digital organism powering the entire market.
+
+The blob is not a mascot sitting on top of a dashboard.
+
+The blob IS the heart of the system.
+
+The entire interface should emotionally reinforce that idea.

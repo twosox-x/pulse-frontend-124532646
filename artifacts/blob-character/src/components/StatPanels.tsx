@@ -1,0 +1,235 @@
+import { useEffect, useRef, useState } from "react";
+import { blobLive } from "../lib/blobLive";
+
+// Small reusable glass card
+function Card({ label, children, accent }: { label: string; children: React.ReactNode; accent?: string }) {
+  return (
+    <div
+      style={{
+        position: "relative",
+        background: "linear-gradient(180deg, rgba(20,28,44,0.55), rgba(8,12,22,0.60))",
+        border: "1px solid rgba(120, 200, 255, 0.14)",
+        borderRadius: 10,
+        padding: "14px 16px",
+        backdropFilter: "blur(14px)",
+        WebkitBackdropFilter: "blur(14px)",
+        boxShadow: "0 0 0 1px rgba(80,180,255,0.04) inset, 0 18px 40px -20px rgba(0,180,255,0.20)",
+        overflow: "hidden",
+      }}
+    >
+      {/* corner accent */}
+      <div style={{
+        position: "absolute", top: 0, left: 0, width: 22, height: 22,
+        borderTop: `1px solid ${accent ?? "rgba(120,210,255,0.55)"}`,
+        borderLeft: `1px solid ${accent ?? "rgba(120,210,255,0.55)"}`,
+        borderTopLeftRadius: 10,
+      }} />
+      <div style={{
+        position: "absolute", bottom: 0, right: 0, width: 22, height: 22,
+        borderBottom: `1px solid ${accent ?? "rgba(120,210,255,0.55)"}`,
+        borderRight: `1px solid ${accent ?? "rgba(120,210,255,0.55)"}`,
+        borderBottomRightRadius: 10,
+      }} />
+      <div style={{
+        fontSize: 9.5, letterSpacing: "0.22em", color: "rgba(150,200,240,0.55)",
+        textTransform: "uppercase", fontFamily: "'JetBrains Mono', monospace", marginBottom: 8,
+      }}>
+        {label}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function LiveDot({ color }: { color: string }) {
+  return (
+    <span
+      style={{
+        display: "inline-block", width: 7, height: 7, borderRadius: "50%",
+        background: color, boxShadow: `0 0 8px ${color}, 0 0 14px ${color}`,
+        animation: "pulseDot 1.6s ease-in-out infinite",
+      }}
+    />
+  );
+}
+
+// Compact sparkline for market cap
+function Sparkline({ data, color }: { data: number[]; color: string }) {
+  const W = 168, H = 28;
+  if (data.length < 2) return <svg width={W} height={H} />;
+  const min = Math.min(...data), max = Math.max(...data);
+  const span = max - min || 1;
+  const pts = data.map((v, i) => {
+    const x = (i / (data.length - 1)) * W;
+    const y = H - ((v - min) / span) * (H - 4) - 2;
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(" ");
+  return (
+    <svg width={W} height={H} style={{ display: "block" }}>
+      <polyline points={pts} fill="none" stroke={color} strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" />
+      <polyline points={`0,${H} ${pts} ${W},${H}`} fill={color} opacity={0.10} />
+    </svg>
+  );
+}
+
+// Heart waveform synced to blob breath
+function Waveform() {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const c = ref.current!; const ctx = c.getContext("2d")!;
+    const W = 168, H = 36;
+    c.width = W * 2; c.height = H * 2;
+    c.style.width = W + "px"; c.style.height = H + "px";
+    ctx.scale(2, 2);
+    let raf = 0; const buf: number[] = new Array(W).fill(H / 2);
+    let t = 0, last = performance.now();
+    const loop = () => {
+      const now = performance.now();
+      const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
+      // Sample blob heart
+      const heart = Math.sin(blobLive.breathPhase) * 0.5 + 0.5;
+      const spike = Math.exp(-Math.pow((heart - 0.95) * 12, 2)) * 1.2;
+      const v = (heart - 0.5) * 12 + spike * 22;
+      buf.push(H / 2 - v); buf.shift();
+      ctx.clearRect(0, 0, W, H);
+      const col = `rgb(${blobLive.bodyR | 0}, ${blobLive.bodyG | 0}, ${blobLive.bodyB | 0})`;
+      ctx.strokeStyle = col; ctx.lineWidth = 1.3; ctx.shadowColor = col; ctx.shadowBlur = 6;
+      ctx.beginPath();
+      for (let i = 0; i < buf.length; i++) { const x = i; const y = buf[i]; if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+      ctx.stroke();
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  return <canvas ref={ref} style={{ display: "block" }} />;
+}
+
+// ── Left side panels ───────────────────────────────────────────────────────
+export function LeftPanels() {
+  const [cap, setCap] = useState(42_700_000);
+  const [delta, setDelta] = useState(2.4);
+  const [hist, setHist] = useState<number[]>(() => Array.from({ length: 32 }, (_, i) => 40 + Math.sin(i * 0.4) * 2 + Math.random() * 1.5));
+  const [bpm, setBpm] = useState(72);
+
+  // Drift market cap pseudo-randomly (stable interval, derives from updater value)
+  useEffect(() => {
+    const id = setInterval(() => {
+      const drift = (Math.random() - 0.5) * 250000;
+      setCap(c => {
+        const next = Math.max(1_000_000, c + drift);
+        setHist(h => [...h.slice(1), 40 + next / 1_500_000]);
+        return next;
+      });
+      setDelta(d => +(d + (Math.random() - 0.5) * 0.4).toFixed(2));
+    }, 1500);
+    return () => clearInterval(id);
+  }, []);
+
+  // BPM derived from blob breath rate
+  useEffect(() => {
+    const id = setInterval(() => {
+      // breathPhase advances by breathRate*2π per second; convert to "BPM"
+      // We don't have direct rate access — approximate from pulse cadence over 1.5s window.
+      const base = 64;
+      const variance = (Math.sin(blobLive.breathPhase * 0.5) * 6) + (blobLive.entryPulse * 18);
+      const emoBoost = blobLive.emotion === "excited" ? 38
+        : blobLive.emotion === "nervous" ? 30
+        : blobLive.emotion === "shocked" ? 44
+        : blobLive.emotion === "sleepy" ? -20
+        : blobLive.emotion === "sleeping" ? -36
+        : blobLive.emotion === "focused" ? -8 : 0;
+      setBpm(Math.round(base + variance + emoBoost));
+    }, 600);
+    return () => clearInterval(id);
+  }, []);
+
+  const accent = `rgb(${blobLive.bodyR | 0},${blobLive.bodyG | 0},${blobLive.bodyB | 0})`;
+
+  return (
+    <div style={{
+      position: "fixed", top: 24, left: 24, zIndex: 5, width: 260,
+      display: "flex", flexDirection: "column", gap: 14,
+      fontFamily: "'Inter', sans-serif", color: "#cfe6ff", pointerEvents: "auto",
+    }}>
+      {/* Title block */}
+      <div style={{ padding: "0 4px" }}>
+        <div style={{ fontSize: 10, letterSpacing: "0.4em", color: "rgba(120,180,230,0.6)", fontFamily: "'JetBrains Mono', monospace" }}>
+          PULSE CONTAINMENT
+        </div>
+        <div style={{ fontSize: 22, fontWeight: 600, letterSpacing: "0.04em", marginTop: 2, fontFamily: "'Space Grotesk', 'Inter', sans-serif" }}>
+          ENTITY <span style={{ color: accent }}>// 001</span>
+        </div>
+        <div style={{ fontSize: 10.5, color: "rgba(140,190,230,0.55)", marginTop: 2, display: "flex", alignItems: "center", gap: 6 }}>
+          <LiveDot color="#7aff9f" /> SOVEREIGN TIER · CHAMBER A-7
+        </div>
+      </div>
+
+      <Card label="Market Cap" accent="rgba(150,220,255,0.55)">
+        <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
+          <div style={{ fontSize: 22, fontWeight: 600, letterSpacing: "0.02em", fontFamily: "'Space Grotesk', sans-serif" }}>
+            ${(cap / 1_000_000).toFixed(2)}M
+          </div>
+          <div style={{ fontSize: 11, color: delta >= 0 ? "#7aff9f" : "#ff7a8a", fontFamily: "'JetBrains Mono', monospace" }}>
+            {delta >= 0 ? "▲" : "▼"} {Math.abs(delta).toFixed(2)}%
+          </div>
+        </div>
+        <div style={{ marginTop: 8 }}>
+          <Sparkline data={hist} color={accent} />
+        </div>
+      </Card>
+
+      <Card label="Heart Rate">
+        <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
+          <div style={{ fontSize: 22, fontWeight: 600, fontFamily: "'Space Grotesk', sans-serif" }}>
+            {bpm} <span style={{ fontSize: 11, color: "rgba(140,190,230,0.55)", fontWeight: 400, marginLeft: 2 }}>BPM</span>
+          </div>
+          <div style={{ fontSize: 9.5, letterSpacing: "0.18em", color: "rgba(140,190,230,0.55)", fontFamily: "'JetBrains Mono', monospace" }}>
+            SYNC
+          </div>
+        </div>
+        <div style={{ marginTop: 6 }}>
+          <Waveform />
+        </div>
+      </Card>
+
+      <Card label="Tier · Sovereign">
+        <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
+          <div style={{ fontSize: 13, fontWeight: 600, letterSpacing: "0.06em", fontFamily: "'Space Grotesk', sans-serif", color: "#cfe6ff" }}>
+            ASCENSION 04 / 07
+          </div>
+          <div style={{ fontSize: 10, color: accent, fontFamily: "'JetBrains Mono', monospace" }}>57.3%</div>
+        </div>
+        <div style={{
+          marginTop: 8, height: 4, borderRadius: 2,
+          background: "rgba(60,120,180,0.16)", overflow: "hidden", position: "relative",
+        }}>
+          <div style={{
+            width: "57.3%", height: "100%",
+            background: `linear-gradient(90deg, transparent, ${accent})`,
+            boxShadow: `0 0 10px ${accent}`,
+          }} />
+        </div>
+      </Card>
+
+      <Card label="Treasury">
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <div>
+            <div style={{ fontSize: 13, fontWeight: 600, fontFamily: "'Space Grotesk', sans-serif" }}>VAULT SECURED</div>
+            <div style={{ fontSize: 10, color: "rgba(140,190,230,0.55)", marginTop: 2, fontFamily: "'JetBrains Mono', monospace" }}>
+              7 multisig · 3-of-5 quorum
+            </div>
+          </div>
+          <div style={{
+            width: 28, height: 28, borderRadius: 6,
+            background: "rgba(120,255,160,0.10)", border: "1px solid rgba(120,255,160,0.4)",
+            display: "grid", placeItems: "center",
+            color: "#7aff9f", fontFamily: "'JetBrains Mono', monospace", fontSize: 14,
+          }}>
+            ◉
+          </div>
+        </div>
+      </Card>
+    </div>
+  );
+}

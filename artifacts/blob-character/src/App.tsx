@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { blobLive } from "./lib/blobLive";
 
 // ─── Emotion system ───────────────────────────────────────────────────────────
 
@@ -246,7 +247,7 @@ const DOUBLE_GAP  = 0.075;
 
 export default function App(){
   const canvasRef=useRef<HTMLCanvasElement>(null);
-  const [debugVisible,setDebugVisible]=useState(true);
+  const [debugVisible,setDebugVisible]=useState(false);
   const [debugInfo,setDebugInfo]=useState<DebugInfo>({emotion:"idle",attentionMode:"lookingAround",activityState:"calm",fps:60,dragging:false,autoBrain:true,cursorFollow:true,cursorVel:0,cursorDist:0});
   const apiRef=useRef<BlobAPI>({setEmotion:()=>{},triggerBlink:()=>{},triggerDoubleBlink:()=>{},toggleCursorFollow:()=>{},toggleAutoBrain:()=>{},wakeUp:()=>{}});
 
@@ -611,11 +612,40 @@ export default function App(){
       }
 
       // ── Render ─────────────────────────────────────────────────────────────
+      // Transparent clear so the dashboard background canvas shows through.
       ctx.clearRect(0,0,canvas.width,canvas.height);
-      ctx.fillStyle="#000";ctx.fillRect(0,0,canvas.width,canvas.height);
 
       const vcx=blobX+bs.leanX,vcy=blobY+bs.leanY;
       const mainPts=getBlobPoints(vcx,vcy,BR,jelloValue,jelloAngle,time,pullAngle,pullStretch,bs.wobbleAmp,bs.trembleAmp,extraBreath);
+
+      // ── Floor shadow (ambient + contact) — drawn BEFORE blob ─────────────
+      // Reacts to breath (squash/stretch) and emotion (excited expands, focused tightens).
+      const breathSquash = 1 + Math.sin(breathPhase) * 0.05;
+      const emoExpand =
+        bs.emotion === "excited" ? 1.20 :
+        bs.emotion === "shocked" ? 0.78 :
+        bs.emotion === "focused" ? 0.85 :
+        bs.emotion === "sleeping" ? 0.70 : 1.0;
+      const shadowY = vcy + BR * 1.05;
+      // Big soft ambient (colored by current body color)
+      const ambR = BR * 1.95 * breathSquash * emoExpand;
+      const ambH = BR * 0.36 * breathSquash * emoExpand;
+      const ambGrad = ctx.createRadialGradient(vcx, shadowY, 0, vcx, shadowY, ambR);
+      ambGrad.addColorStop(0,    `rgba(${bs.bodyR|0},${bs.bodyG|0},${bs.bodyB|0},${0.32 * finalGlow})`);
+      ambGrad.addColorStop(0.45, `rgba(${bs.bodyR|0},${bs.bodyG|0},${bs.bodyB|0},${0.12 * finalGlow})`);
+      ambGrad.addColorStop(1,    "rgba(0,0,0,0)");
+      ctx.save();
+      ctx.fillStyle = ambGrad;
+      ctx.beginPath(); ctx.ellipse(vcx, shadowY, ambR, ambH, 0, 0, Math.PI*2); ctx.fill();
+      // Tight contact shadow (dark, makes it sit on a "surface")
+      const conR = BR * 0.85 * breathSquash;
+      const conH = BR * 0.13 * breathSquash;
+      const conGrad = ctx.createRadialGradient(vcx, shadowY, 0, vcx, shadowY, conR);
+      conGrad.addColorStop(0, "rgba(0,0,0,0.55)");
+      conGrad.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = conGrad;
+      ctx.beginPath(); ctx.ellipse(vcx, shadowY + BR * 0.04, conR, conH, 0, 0, Math.PI*2); ctx.fill();
+      ctx.restore();
 
       if(pulling&&pullRadius>3){
         const pullPts=getPullPoints(pullX,pullY,pullRadius,time);
@@ -624,6 +654,18 @@ export default function App(){
         drawBubble(ctx,pullPts,pullX,pullY,pullRadius,finalGlow,bodyCol);
       }
       drawBubble(ctx,mainPts,vcx,vcy,BR,finalGlow,bodyCol);
+
+      // ── Publish live state for dashboard UI ───────────────────────────────
+      blobLive.emotion = bs.emotion;
+      blobLive.glowMult = bs.glowMult;
+      blobLive.bodyR = bs.bodyR; blobLive.bodyG = bs.bodyG; blobLive.bodyB = bs.bodyB;
+      blobLive.breathPhase = breathPhase;
+      blobLive.breathPulse = Math.sin(breathPhase) * 0.5 + 0.5;
+      blobLive.entryPulse = bs.entryPulse;
+      blobLive.wobbleAmp = bs.wobbleAmp;
+      blobLive.blobX = vcx; blobLive.blobY = vcy; blobLive.blobR = BR;
+      blobLive.cursorX = mouseX; blobLive.cursorY = mouseY;
+      blobLive.cursorVel = bs.cursorVel;
 
       // ── Eyes ────────────────────────────────────────────────────────────────
       const baseH = BR * 0.680;
@@ -717,7 +759,7 @@ export default function App(){
 
   return(
     <>
-      <canvas ref={canvasRef} style={{display:"block",width:"100vw",height:"100vh",background:"#000",cursor:"none",userSelect:"none",touchAction:"none"}}/>
+      <canvas ref={canvasRef} style={{display:"block",position:"absolute",inset:0,width:"100%",height:"100%",background:"transparent",cursor:"none",userSelect:"none",touchAction:"none"}}/>
       <DebugPanel info={debugInfo} api={apiRef.current} visible={debugVisible} onToggle={()=>setDebugVisible(v=>!v)}/>
     </>
   );
