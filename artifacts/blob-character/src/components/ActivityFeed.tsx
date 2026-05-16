@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { activityFeed, blobLive, EMOTION_COLOR, pushEvent } from "../lib/blobLive";
 
 // ── Right side panels ──────────────────────────────────────────────────────
-export default function RightPanels() {
+export default function RightPanels({ mobile = false }: { mobile?: boolean } = {}) {
   const [emotion, setEmotion] = useState(blobLive.emotion);
   const [accent, setAccent] = useState("rgb(80,200,255)");
   const [feedLen, setFeedLen] = useState(activityFeed.length);
@@ -80,8 +80,11 @@ export default function RightPanels() {
 
   return (
     <div style={{
-      position: "fixed", top: 24, right: 24, zIndex: 5, width: 280,
-      display: "flex", flexDirection: "column", gap: 14,
+      ...(mobile
+        ? { position: "relative", width: "100%", animation: "panelIn 0.6s ease-out" }
+        : { position: "fixed", top: 24, right: 24, width: 280 }),
+      zIndex: 5,
+      display: "flex", flexDirection: "column", gap: mobile ? 10 : 14,
       fontFamily: "'Inter', sans-serif", color: "#cfe6ff", pointerEvents: "auto",
     }}>
       {/* Emotional state */}

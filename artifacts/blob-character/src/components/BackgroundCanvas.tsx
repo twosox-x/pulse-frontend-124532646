@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { blobLive } from "../lib/blobLive";
+import { isMobileViewport } from "../lib/useIsMobile";
 
 // Multi-layer cinematic background: void gradient + drifting particles +
 // faint reactor rings + radial energy waves syncing to the blob's breath.
@@ -13,9 +14,11 @@ export default function BackgroundCanvas() {
     const ctx = canvas.getContext("2d")!;
     let raf = 0;
 
-    let W = 0, H = 0, dpr = 1;
+    let W = 0, H = 0, dpr = 1, isMob = false;
     const resize = () => {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      isMob = isMobileViewport();
+      // Cap DPR more aggressively on mobile for perf
+      dpr = Math.min(window.devicePixelRatio || 1, isMob ? 1.5 : 2);
       W = window.innerWidth; H = window.innerHeight;
       canvas.width = W * dpr; canvas.height = H * dpr;
       canvas.style.width = W + "px"; canvas.style.height = H + "px";
@@ -29,7 +32,7 @@ export default function BackgroundCanvas() {
     const PARTICLES: P[] = [];
     const seedParticles = () => {
       PARTICLES.length = 0;
-      const N = 90;
+      const N = isMob ? 36 : 90;
       for (let i = 0; i < N; i++) {
         const z = Math.random() * 0.9 + 0.1;
         PARTICLES.push({
@@ -51,7 +54,30 @@ export default function BackgroundCanvas() {
       pmx = (e.clientX / W - 0.5);
       pmy = (e.clientY / H - 0.5);
     };
-    window.addEventListener("mousemove", onMove);
+    let mouseBound = false;
+    const bindMouse = () => {
+      if (!isMob && !mouseBound) {
+        window.addEventListener("mousemove", onMove);
+        mouseBound = true;
+      } else if (isMob && mouseBound) {
+        window.removeEventListener("mousemove", onMove);
+        mouseBound = false;
+      }
+    };
+    bindMouse();
+
+    // Re-seed + re-bind on resize so density and listeners follow mobile↔desktop
+    let lastIsMob = isMob;
+    const onResize = () => {
+      resize();
+      if (isMob !== lastIsMob) {
+        lastIsMob = isMob;
+        seedParticles();
+        bindMouse();
+      }
+    };
+    window.removeEventListener("resize", resize);
+    window.addEventListener("resize", onResize);
 
     let parX = 0, parY = 0;
     let t = 0, last = performance.now();
@@ -103,7 +129,8 @@ export default function BackgroundCanvas() {
       // Concentric rings
       ctx.strokeStyle = `rgba(${bodyCol}, 0.10)`;
       ctx.lineWidth = 1;
-      for (let i = 0; i < 5; i++) {
+      const ringCount = isMob ? 3 : 5;
+      for (let i = 0; i < ringCount; i++) {
         const r = baseR * (1.7 + i * 0.45);
         ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
       }
@@ -235,8 +262,8 @@ export default function BackgroundCanvas() {
 
     return () => {
       cancelAnimationFrame(raf);
-      window.removeEventListener("resize", resize);
-      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("resize", onResize);
+      if (mouseBound) window.removeEventListener("mousemove", onMove);
     };
   }, []);
 

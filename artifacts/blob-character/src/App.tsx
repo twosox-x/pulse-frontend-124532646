@@ -256,14 +256,23 @@ export default function App(){
     const ctx=canvas.getContext("2d")!;
     let animId:number;
 
-    let blobX=0,blobY=0;
+    let blobX=0,blobY=0,isMob=false;
     const resize=()=>{
+      isMob = window.matchMedia("(max-width: 820px)").matches;
       canvas.width=window.innerWidth;canvas.height=window.innerHeight;
-      blobX=canvas.width/2;blobY=canvas.height/2;
+      blobX=canvas.width/2;
+      // On mobile, sit the blob in the upper "hero" area; on desktop, vertical center.
+      blobY = isMob ? canvas.height * 0.30 : canvas.height/2;
     };
     resize();window.addEventListener("resize",resize);
 
-    const getBR=()=>Math.min(canvas.width,canvas.height)*0.19;
+    // Slightly smaller blob on mobile so the reactor rings still fit
+    const getBR=()=>Math.min(canvas.width,canvas.height) * (isMob ? 0.22 : 0.19);
+
+    // Cached offscreen canvas for the floor reflection — reusing this avoids
+    // allocating a new canvas every animation frame (was a real perf hit).
+    const reflCanvas = document.createElement("canvas");
+    const reflCtx = reflCanvas.getContext("2d");
 
     // ── Smoothed eye state ──────────────────────────────────────────────────────
     const es={
@@ -645,44 +654,42 @@ export default function App(){
       const shadowY = vcy + BR * 1.05;
 
       // ── Floor reflection (drawn UNDER the shadow so the seam is hidden) ──
-      // Render mirrored blob+eyes into an offscreen canvas at full intensity,
-      // then composite back with a heavy blur. Doing it offscreen preserves
-      // brightness through the blur (otherwise large radii dilute it to nothing).
+      // Render mirrored blob+eyes into a cached offscreen canvas at full
+      // intensity, then composite back with a heavy blur. Doing it offscreen
+      // preserves brightness through the blur (large radii would otherwise
+      // dilute the small bright shape to nothing). The canvas itself is
+      // allocated once (cached above) and only resized when geometry changes.
       const reflBandH = BR * 1.8;
-      const reflPad   = BR * 2.4;            // horizontal padding for blur spread
-      const reflW = Math.min(canvas.width, Math.max(64, Math.ceil(reflPad * 2)));
+      const reflPadX  = BR * 2.4;
+      const reflW = Math.min(canvas.width, Math.max(64, Math.ceil(reflPadX * 2)));
       const reflH = Math.max(64, Math.ceil(reflBandH));
       const reflLeft = Math.max(0, Math.floor(vcx - reflW / 2));
-      const off = document.createElement("canvas");
-      off.width = reflW;
-      off.height = reflH;
-      const octx = off.getContext("2d");
-      if (octx) {
-        // Map main-canvas coords (vcx, vcy) into offscreen coords with mirror about shadowY.
-        // World point (x, y) → offscreen point (x - reflLeft, (2*shadowY - y) - shadowY) = (x - reflLeft, shadowY - y)
-        // Easier: translate so that y=shadowY maps to offscreen y=0, then scale(1,-1), then translate(-reflLeft, -shadowY).
-        octx.translate(-reflLeft, 0);
-        octx.translate(0, 0);
-        octx.scale(1, -1);
-        octx.translate(0, -shadowY * 2 + shadowY); // = -shadowY
-        // Draw at full alpha + full glow so there's enough light to survive a 50px blur
-        drawBubble(octx, mainPts, vcx, vcy, BR, finalGlow, bodyCol);
-        drawPillEye(octx, eLX, eY, lW, lH, -bs.tilt, finalGlow, eyeCol);
-        drawPillEye(octx, eRX, eY, rW, rH,  bs.tilt, finalGlow, eyeCol);
+      if (reflCtx) {
+        if (reflCanvas.width !== reflW)  reflCanvas.width  = reflW;
+        if (reflCanvas.height !== reflH) reflCanvas.height = reflH;
+        // Reset + clear (cheaper than save/restore every frame)
+        reflCtx.setTransform(1, 0, 0, 1, 0, 0);
+        reflCtx.clearRect(0, 0, reflW, reflH);
+        // Mirror world coords about shadowY into offscreen-local coords:
+        // world (x, y) → offscreen (x - reflLeft, shadowY - y)
+        reflCtx.setTransform(1, 0, 0, -1, -reflLeft, shadowY);
+        drawBubble(reflCtx, mainPts, vcx, vcy, BR, finalGlow, bodyCol);
+        drawPillEye(reflCtx, eLX, eY, lW, lH, -bs.tilt, finalGlow, eyeCol);
+        drawPillEye(reflCtx, eRX, eY, rW, rH,  bs.tilt, finalGlow, eyeCol);
 
         ctx.save();
-        // Clip to a band below the floor so the blurred reflection can't bleed upward
         ctx.beginPath();
         ctx.rect(0, shadowY, canvas.width, reflBandH);
         ctx.clip();
-        ctx.filter = "blur(50px)";
+        // Lighter blur on mobile for perf; heavier on desktop for the dreamy bloom
+        ctx.filter = isMob ? "blur(22px)" : "blur(50px)";
         ctx.globalAlpha = 0.85;
-        // Stack the draw twice — adds brightness back after blur diffusion
-        ctx.drawImage(off, reflLeft, shadowY);
-        ctx.drawImage(off, reflLeft, shadowY);
+        // Stack twice to recover brightness lost to blur diffusion
+        ctx.drawImage(reflCanvas, reflLeft, shadowY);
+        ctx.drawImage(reflCanvas, reflLeft, shadowY);
         ctx.filter = "none";
         ctx.globalAlpha = 1;
-        // Fade the reflection toward the bottom with destination-out
+        // Fade out toward the floor's lower edge
         const reflFade = ctx.createLinearGradient(0, shadowY, 0, shadowY + reflBandH);
         reflFade.addColorStop(0, "rgba(0,0,0,0.35)");
         reflFade.addColorStop(1, "rgba(0,0,0,1)");

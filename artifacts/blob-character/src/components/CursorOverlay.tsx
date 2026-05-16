@@ -1,13 +1,17 @@
 import { useEffect, useRef } from "react";
+import { isTouchDevice } from "../lib/useIsMobile";
 
 // Top-most cursor overlay — draws the cyan glow dot on top of every UI layer
 // so the cursor stays visible over panels (which would otherwise occlude the
-// dot drawn on the blob canvas underneath them).
+// dot drawn on the blob canvas underneath them). Skipped on touch devices
+// where the native cursor (or lack of one) is the right behavior.
 
 export default function CursorOverlay() {
   const ref = useRef<HTMLCanvasElement>(null);
+  const skip = isTouchDevice();
 
   useEffect(() => {
+    if (skip) return;
     const canvas = ref.current!;
     const ctx = canvas.getContext("2d")!;
     let raf = 0;
@@ -61,8 +65,9 @@ export default function CursorOverlay() {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerleave", onLeave);
     };
-  }, []);
+  }, [skip]);
 
+  if (skip) return null;
   return (
     <canvas
       ref={ref}

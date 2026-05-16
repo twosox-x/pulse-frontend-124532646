@@ -106,7 +106,7 @@ function Waveform() {
 }
 
 // ── Left side panels ───────────────────────────────────────────────────────
-export function LeftPanels() {
+export function LeftPanels({ mobile = false }: { mobile?: boolean } = {}) {
   const [cap, setCap] = useState(42_700_000);
   const [delta, setDelta] = useState(2.4);
   const [hist, setHist] = useState<number[]>(() => Array.from({ length: 32 }, (_, i) => 40 + Math.sin(i * 0.4) * 2 + Math.random() * 1.5));
@@ -148,8 +148,11 @@ export function LeftPanels() {
 
   return (
     <div style={{
-      position: "fixed", top: 24, left: 24, zIndex: 5, width: 260,
-      display: "flex", flexDirection: "column", gap: 14,
+      ...(mobile
+        ? { position: "relative", width: "100%", animation: "panelIn 0.6s ease-out" }
+        : { position: "fixed", top: 24, left: 24, width: 260 }),
+      zIndex: 5,
+      display: "flex", flexDirection: "column", gap: mobile ? 10 : 14,
       fontFamily: "'Inter', sans-serif", color: "#cfe6ff", pointerEvents: "auto",
     }}>
       {/* Title block */}
