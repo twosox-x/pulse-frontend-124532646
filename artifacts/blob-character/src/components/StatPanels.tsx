@@ -233,6 +233,106 @@ export function LeftPanels({ mobile = false }: { mobile?: boolean } = {}) {
           </div>
         </div>
       </Card>
+
+      <ActionRow accent={accent} />
     </div>
+  );
+}
+
+// Contract address + social row, sits under Treasury
+const CONTRACT_ADDRESS = "0xPULSE0001a7b3d4e5f6890123456789abcdef0001";
+const X_URL = "https://x.com";
+
+function ActionRow({ accent }: { accent: string }) {
+  const [copied, setCopied] = useState(false);
+  const onCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(CONTRACT_ADDRESS);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1400);
+    } catch {
+      /* ignore */
+    }
+  };
+  const btnBase: React.CSSProperties = {
+    flex: 1,
+    display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
+    padding: "10px 12px",
+    background: "linear-gradient(180deg, rgba(20,28,44,0.55), rgba(8,12,22,0.60))",
+    border: "1px solid rgba(120,200,255,0.18)",
+    borderRadius: 10,
+    color: "#cfe6ff",
+    fontFamily: "'JetBrains Mono', monospace",
+    fontSize: 10.5, letterSpacing: "0.18em", textTransform: "uppercase",
+    cursor: "pointer",
+    transition: "border-color 0.2s, background 0.2s, color 0.2s, box-shadow 0.2s",
+    backdropFilter: "blur(14px)",
+    WebkitBackdropFilter: "blur(14px)",
+    textDecoration: "none",
+  };
+  return (
+    <div style={{ display: "flex", gap: 8 }}>
+      <button
+        type="button"
+        onClick={onCopy}
+        style={{
+          ...btnBase,
+          color: copied ? "#7aff9f" : "#cfe6ff",
+          borderColor: copied ? "rgba(120,255,160,0.55)" : `rgba(120,200,255,0.22)`,
+          boxShadow: copied ? "0 0 18px -6px rgba(120,255,160,0.55)" : "none",
+        }}
+        onMouseEnter={(e) => {
+          if (!copied) {
+            e.currentTarget.style.borderColor = accent;
+            e.currentTarget.style.boxShadow = `0 0 18px -6px ${accent}`;
+          }
+        }}
+        onMouseLeave={(e) => {
+          if (!copied) {
+            e.currentTarget.style.borderColor = "rgba(120,200,255,0.22)";
+            e.currentTarget.style.boxShadow = "none";
+          }
+        }}
+        title={CONTRACT_ADDRESS}
+      >
+        <CopyIcon />
+        <span>{copied ? "COPIED" : "COPY CA"}</span>
+      </button>
+      <a
+        href={X_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        style={{ ...btnBase, flex: "0 0 56px" }}
+        onMouseEnter={(e) => {
+          e.currentTarget.style.borderColor = accent;
+          e.currentTarget.style.boxShadow = `0 0 18px -6px ${accent}`;
+        }}
+        onMouseLeave={(e) => {
+          e.currentTarget.style.borderColor = "rgba(120,200,255,0.22)";
+          e.currentTarget.style.boxShadow = "none";
+        }}
+        title="Follow on X"
+        aria-label="Follow on X"
+      >
+        <XIcon />
+      </a>
+    </div>
+  );
+}
+
+function CopyIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="9" y="9" width="11" height="11" rx="2" />
+      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+    </svg>
+  );
+}
+
+function XIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M18.244 2H21.5l-7.55 8.625L23 22h-6.844l-5.36-6.99L4.7 22H1.44l8.07-9.214L1 2h7.02l4.85 6.394L18.244 2Zm-1.2 18h1.8L7.05 4H5.18l11.864 16Z" />
+    </svg>
   );
 }
