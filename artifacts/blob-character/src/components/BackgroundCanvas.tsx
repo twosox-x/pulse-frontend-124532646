@@ -56,6 +56,7 @@ export default function BackgroundCanvas() {
     let parX = 0, parY = 0;
     let t = 0, last = performance.now();
     let ringRot = 0;
+    let lastEmotion = blobLive.emotion;
 
     const loop = () => {
       const now = performance.now();
@@ -140,15 +141,83 @@ export default function BackgroundCanvas() {
       }
       ctx.restore();
 
-      // ── Layer 2: drifting particles ──────────────────────────────────────
+      // ── Layer 2: emotion-reactive drifting particles ─────────────────────
+      // Detect emotion change → shockwave kick on big startles
+      const emotion = blobLive.emotion;
+      if (emotion !== lastEmotion) {
+        if (emotion === "shocked" || emotion === "excited") {
+          for (const p of PARTICLES) {
+            const dx = p.x - cx, dy = p.y - cy;
+            const d = Math.hypot(dx, dy) || 1;
+            const force = (emotion === "shocked" ? 5.5 : 2.8) * (1 - Math.min(d / Math.max(W, H), 1));
+            p.vx += (dx / d) * force;
+            p.vy += (dy / d) * force;
+          }
+        } else if (emotion === "happy") {
+          // Buoyant lift
+          for (const p of PARTICLES) p.vy -= 0.6 + Math.random() * 0.4;
+        }
+        lastEmotion = emotion;
+      }
+
+      // Per-emotion ambient force field
+      // - focused: gentle inward swirl toward the blob
+      // - nervous: jitter
+      // - sleeping/sleepy: heavy damping + sink
+      // - excited: fast outward drift
+      // - default: original gentle drift
+      const damp = emotion === "sleeping" ? 0.92
+        : emotion === "sleepy" ? 0.97
+        : emotion === "shocked" ? 0.985
+        : emotion === "excited" ? 0.995 : 0.99;
+      const sink = emotion === "sleeping" ? 0.04 : emotion === "sleepy" ? 0.018 : 0;
+
       for (const p of PARTICLES) {
+        // Per-emotion forces
+        if (emotion === "focused") {
+          const dx = cx - p.x, dy = cy - p.y;
+          const d = Math.hypot(dx, dy) || 1;
+          // tangential swirl + slight inward
+          p.vx += ((-dy / d) * 0.06 + (dx / d) * 0.012) * p.z;
+          p.vy += (( dx / d) * 0.06 + (dy / d) * 0.012) * p.z;
+        } else if (emotion === "nervous") {
+          p.vx += (Math.random() - 0.5) * 0.5 * p.z;
+          p.vy += (Math.random() - 0.5) * 0.5 * p.z;
+        } else if (emotion === "excited") {
+          // Outward push from blob
+          const dx = p.x - cx, dy = p.y - cy;
+          const d = Math.hypot(dx, dy) || 1;
+          p.vx += (dx / d) * 0.05 * p.z;
+          p.vy += (dy / d) * 0.05 * p.z;
+        } else if (emotion === "happy") {
+          p.vy -= 0.012 * p.z;  // gentle rise
+        }
+        p.vy += sink * p.z;
+        p.vx *= damp; p.vy *= damp;
+
+        // Hard speed cap so kicks don't run away forever
+        const sp = Math.hypot(p.vx, p.vy);
+        const maxSp = 4.5 * p.z;
+        if (sp > maxSp) { p.vx *= maxSp / sp; p.vy *= maxSp / sp; }
+
         p.x += p.vx;
         p.y += p.vy;
         // wrap
         if (p.x < -10) p.x = W + 10; else if (p.x > W + 10) p.x = -10;
         if (p.y < -10) p.y = H + 10; else if (p.y > H + 10) p.y = -10;
+
         const px = p.x + parX * 24 * p.z;
         const py = p.y + parY * 16 * p.z;
+        // Trail length grows with speed for motion sense
+        const tail = Math.min(sp * 1.8, 8) * p.z;
+        if (tail > 1.2) {
+          ctx.strokeStyle = `rgba(150, 220, 255, ${p.alpha * 0.5})`;
+          ctx.lineWidth = p.r * 0.9;
+          ctx.beginPath();
+          ctx.moveTo(px, py);
+          ctx.lineTo(px - p.vx * tail * 0.4, py - p.vy * tail * 0.4);
+          ctx.stroke();
+        }
         ctx.fillStyle = `rgba(150, 220, 255, ${p.alpha * (0.7 + heart * 0.3)})`;
         ctx.beginPath(); ctx.arc(px, py, p.r, 0, Math.PI * 2); ctx.fill();
       }
