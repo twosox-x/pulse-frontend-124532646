@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { blobLive } from "./lib/blobLive";
 
 // ─── Emotion system ───────────────────────────────────────────────────────────
@@ -202,41 +202,8 @@ function drawPillEye(ctx:CanvasRenderingContext2D,ex:number,ey:number,pillW:numb
   ctx.restore();
 }
 
-// ─── Debug Panel ──────────────────────────────────────────────────────────────
-interface DebugInfo{emotion:Emotion;attentionMode:AttentionMode;activityState:ActivityState;fps:number;dragging:boolean;autoBrain:boolean;cursorFollow:boolean;cursorVel:number;cursorDist:number;}
+// ─── Blob API (DEV only — exposed via window.__blobAPI) ───────────────────────
 interface BlobAPI{setEmotion:(e:Emotion)=>void;triggerBlink:()=>void;triggerDoubleBlink:()=>void;toggleCursorFollow:()=>void;toggleAutoBrain:()=>void;wakeUp:()=>void;}
-
-function DebugPanel({info,api,visible,onToggle}:{info:DebugInfo;api:BlobAPI;visible:boolean;onToggle:()=>void}){
-  const emotions:Emotion[]=["idle","curious","happy","excited","nervous","focused","sleepy","sleeping","shocked","suspicious"];
-  const base={fontFamily:"monospace",fontSize:11,display:"block" as const,width:"100%",padding:"4px 8px",margin:"2px 0",background:"rgba(40,130,200,0.12)",border:"1px solid rgba(60,180,255,0.25)",borderRadius:4,color:"#90ccf0",cursor:"pointer" as const,textAlign:"left" as const};
-  const tog=(on:boolean)=>({...base,background:on?"rgba(60,180,255,0.28)":"rgba(40,130,200,0.08)",color:on?"#d0eeff":"#5090b0"});
-  const sep={borderTop:"1px solid rgba(60,180,255,0.18)",margin:"6px 0 4px"};
-  return(
-    <div style={{position:"fixed",top:12,right:12,zIndex:200,fontFamily:"monospace"}}>
-      <button onClick={onToggle} style={{...base,fontWeight:"bold",marginBottom:6}}>{visible?"▾ Debug Panel":"▸ Debug Panel"}</button>
-      {visible&&(
-        <div style={{background:"rgba(0,6,18,0.88)",border:"1px solid rgba(60,180,255,0.22)",borderRadius:8,padding:10,width:200,backdropFilter:"blur(10px)"}}>
-          <div style={{fontSize:11,color:"#5090b0",lineHeight:1.7,marginBottom:6}}>
-            <div>emotion: <b style={{color:"#a0dcff"}}>{info.emotion}</b></div>
-            <div>attention: <b style={{color:"#a0dcff"}}>{info.attentionMode}</b></div>
-            <div>activity: <b style={{color:"#a0dcff"}}>{info.activityState}</b></div>
-            <div>fps: <b style={{color:info.fps>50?"#80ff90":"#ffb060"}}>{info.fps}</b></div>
-            <div>dragging: <b style={{color:info.dragging?"#f0a020":"#a0dcff"}}>{info.dragging?"yes":"no"}</b></div>
-            <div>cursor vel: <b style={{color:"#a0dcff"}}>{info.cursorVel.toFixed(0)}</b></div>
-            <div>cursor dist: <b style={{color:"#a0dcff"}}>{info.cursorDist.toFixed(0)}</b></div>
-          </div>
-          <div style={sep}/>{emotions.map(e=><button key={e} onClick={()=>api.setEmotion(e)} style={base}>Force {e}</button>)}
-          <div style={sep}/>
-          <button onClick={()=>api.triggerBlink()} style={base}>Trigger Blink</button>
-          <button onClick={()=>api.triggerDoubleBlink()} style={base}>Trigger Double Blink</button>
-          <div style={sep}/>
-          <button onClick={()=>api.toggleCursorFollow()} style={tog(info.cursorFollow)}>Cursor Follow: {info.cursorFollow?"ON":"OFF"}</button>
-          <button onClick={()=>api.toggleAutoBrain()} style={tog(info.autoBrain)}>Auto Brain: {info.autoBrain?"ON":"OFF"}</button>
-        </div>
-      )}
-    </div>
-  );
-}
 
 // ─── Main App ─────────────────────────────────────────────────────────────────
 
@@ -247,8 +214,6 @@ const DOUBLE_GAP  = 0.075;
 
 export default function App(){
   const canvasRef=useRef<HTMLCanvasElement>(null);
-  const [debugVisible,setDebugVisible]=useState(false);
-  const [debugInfo,setDebugInfo]=useState<DebugInfo>({emotion:"idle",attentionMode:"lookingAround",activityState:"calm",fps:60,dragging:false,autoBrain:true,cursorFollow:true,cursorVel:0,cursorDist:0});
   const apiRef=useRef<BlobAPI>({setEmotion:()=>{},triggerBlink:()=>{},triggerDoubleBlink:()=>{},toggleCursorFollow:()=>{},toggleAutoBrain:()=>{},wakeUp:()=>{}});
 
   useEffect(()=>{
@@ -327,7 +292,6 @@ export default function App(){
       glowFlicker:1.0,
       // FPS
       fps:60, frameCount:0, lastFpsTime:performance.now(),
-      debugTimer:0.15,
     };
 
     // ── Physics ────────────────────────────────────────────────────────────────
@@ -366,7 +330,7 @@ export default function App(){
       toggleAutoBrain:()=>{bs.autoBrain=!bs.autoBrain;},
       wakeUp,
     };
-    (window as any).__blobAPI=apiRef.current;
+    if (import.meta.env.DEV) (window as any).__blobAPI=apiRef.current;
 
     // ── Main loop ──────────────────────────────────────────────────────────────
     function loop(now:number){
@@ -764,12 +728,6 @@ export default function App(){
         ctx.restore();
       }
 
-      // Debug update
-      bs.debugTimer-=dt;
-      if(bs.debugTimer<=0){
-        bs.debugTimer=0.12;
-        setDebugInfo({emotion:bs.emotion,attentionMode:bs.attentionMode,activityState:bs.activityState,fps:bs.fps,dragging:pulling,autoBrain:bs.autoBrain,cursorFollow:bs.cursorFollow,cursorVel:bs.cursorVel,cursorDist:bs.cursorDist});
-      }
       animId=requestAnimationFrame(loop);
     }
 
@@ -808,14 +766,13 @@ export default function App(){
       cancelAnimationFrame(animId);window.removeEventListener("resize",resize);window.removeEventListener("mouseup",onMU);
       canvas.removeEventListener("mousemove",onMM);canvas.removeEventListener("mousedown",onMD);canvas.removeEventListener("mouseup",onMU);
       canvas.removeEventListener("touchmove",onTM);canvas.removeEventListener("touchstart",onTS);canvas.removeEventListener("touchend",onTE);
-      delete (window as any).__blobAPI;
+      if (import.meta.env.DEV) delete (window as any).__blobAPI;
     };
   },[]);
 
   return(
     <>
       <canvas ref={canvasRef} style={{display:"block",position:"absolute",inset:0,width:"100%",height:"100%",background:"transparent",cursor:"none",userSelect:"none",touchAction:"none"}}/>
-      <DebugPanel info={debugInfo} api={apiRef.current} visible={debugVisible} onToggle={()=>setDebugVisible(v=>!v)}/>
     </>
   );
 }

@@ -110,9 +110,9 @@ function Waveform() {
 
 // ── Left side panels ───────────────────────────────────────────────────────
 export function LeftPanels({ mobile = false }: { mobile?: boolean } = {}) {
-  const [cap, setCap] = useState(42_700_000);
-  const [delta, setDelta] = useState(2.4);
-  const [hist, setHist] = useState<number[]>(() => Array.from({ length: 32 }, (_, i) => 40 + Math.sin(i * 0.4) * 2 + Math.random() * 1.5));
+  const [cap, setCap] = useState(42_700_000); // TODO:BACKEND fetch from price API (e.g. DexScreener / CoinGecko)
+  const [delta, setDelta] = useState(2.4); // TODO:BACKEND 24h % change from price API
+  const [hist, setHist] = useState<number[]>(() => Array.from({ length: 32 }, (_, i) => 40 + Math.sin(i * 0.4) * 2 + Math.random() * 1.5)); // TODO:BACKEND replace with real OHLC history
   const [bpm, setBpm] = useState(72);
 
   // Drift market cap pseudo-randomly (stable interval, derives from updater value)
@@ -199,6 +199,7 @@ export function LeftPanels({ mobile = false }: { mobile?: boolean } = {}) {
         </div>
       </Card>
 
+      {/* TODO:BACKEND tier, ascension level, and progress % come from holder/entity data API */}
       <Card label="Tier · Sovereign">
         <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
           <div style={{ fontSize: 13, fontWeight: 600, letterSpacing: "0.06em", fontFamily: "'Space Grotesk', sans-serif", color: "#cfe6ff" }}>
@@ -218,6 +219,7 @@ export function LeftPanels({ mobile = false }: { mobile?: boolean } = {}) {
         </div>
       </Card>
 
+      {/* TODO:BACKEND treasury status (vault state, multisig config) from on-chain / treasury API */}
       <Card label="Treasury">
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <div>
@@ -243,8 +245,8 @@ export function LeftPanels({ mobile = false }: { mobile?: boolean } = {}) {
 }
 
 // Contract address + social row, sits under Treasury
-const CONTRACT_ADDRESS = "0xPULSE0001a7b3d4e5f6890123456789abcdef0001";
-const X_URL = "https://x.com";
+const CONTRACT_ADDRESS = "0xPULSE0001a7b3d4e5f6890123456789abcdef0001"; // TODO:BACKEND replace with real contract address
+const X_URL = "https://x.com"; // TODO:BACKEND replace with real X/Twitter profile URL
 
 function ActionRow({ accent }: { accent: string }) {
   const [copied, setCopied] = useState(false);

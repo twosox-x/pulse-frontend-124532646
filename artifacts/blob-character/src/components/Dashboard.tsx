@@ -31,7 +31,7 @@ export default function Dashboard() {
         color: "rgba(120,180,230,0.45)",
         pointerEvents: "none", whiteSpace: "nowrap",
       }}>
-        REACTOR MONITORING SYSTEM · v3.1.7
+        PULSE
       </div>
 
       {/* Panels */}

@@ -134,7 +134,7 @@ export default function RightPanels({ mobile = false }: { mobile?: boolean } = {
         </div>
       </div>
 
-      {/* System status */}
+      {/* TODO:BACKEND system status values (uplink, sensors, cooling, latency) from entity status API */}
       <div style={cardStyle}>
         <div style={labelStyle}>System Status</div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, fontFamily: "'JetBrains Mono', monospace", fontSize: 10.5 }}>
